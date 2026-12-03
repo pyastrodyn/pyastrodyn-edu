@@ -137,7 +137,7 @@ def energy_change(v_N, dv_N):
     References
     ----------
     Curtis, *Orbital Mechanics for Engineering Students*.
-    Lecture 6, where to burn: the Oberth effect.
+    Lecture 7, where to burn: the Oberth effect.
 
     Notes
     -----
@@ -167,7 +167,7 @@ def apse_change_dv(r_burn, r_opposite_old, r_opposite_new, mu):
     References
     ----------
     Curtis, *Orbital Mechanics for Engineering Students*.
-    Lecture 6, raising and lowering the apses.
+    Lecture 7, raising and lowering the apses.
     """
     r_burn = np.asarray(r_burn, dtype=float)
     # The major axis joins the two apses, so  2a = r_burn + r_opposite.
@@ -277,7 +277,7 @@ def hohmann(r1, r2, mu):
     ----------
     Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
     *Fundamentals of Astrodynamics and Applications*.
-    Lecture 6, coplanar transfers.
+    Lecture 7, coplanar transfers.
 
     Notes
     -----
@@ -325,7 +325,7 @@ def bielliptic(r1, r2, rb, mu):
     ----------
     Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
     *Fundamentals of Astrodynamics and Applications*.
-    Lecture 6, coplanar transfers.
+    Lecture 7, coplanar transfers.
 
     Notes
     -----
@@ -373,7 +373,7 @@ def hohmann_vs_bielliptic(radius_ratio, rb_ratio):
     ----------
     Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
     *Fundamentals of Astrodynamics and Applications*.
-    Lecture 6, the bi-elliptic transfer: when it wins.
+    Lecture 7, the bi-elliptic transfer: when it wins.
 
     Notes
     -----
@@ -426,7 +426,7 @@ def finite_burn(r0_N, v0_N, dv, burn_time, mu, rtol=1e-11):
     ----------
     Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
     *Fundamentals of Astrodynamics and Applications*.
-    Lecture 6, equation of motion with thrust; finite burn or impulse.
+    Lecture 7, equation of motion with thrust; finite burn or impulse.
 
     Notes
     -----
@@ -453,10 +453,165 @@ def finite_burn(r0_N, v0_N, dv, burn_time, mu, rtol=1e-11):
     solution = solve_ivp(derivative, (0.0, burn_time), x0_N, method="DOP853", rtol=rtol, atol=atol)
     return solution.y[:3, -1], solution.y[3:, -1]
 
+# --- Two impulses between any two orbits --------------------------------------
+
+
+def vacant_foci(r1_N, r2_N, a):
+    """Second focus of the ellipses of semi-major axis a through two points.
+
+    An ellipse with one focus at the origin (the centre of attraction) passes
+    through two points if the distances of each point from the two foci add
+    up to 2a. The second (vacant) focus is therefore at the distance
+    2a - r1 from the first point and 2a - r2 from the second one: it is at
+    the intersection of two circles, in the plane of the two points and of
+    the origin. The circles meet in two points, so there are two ellipses.
+
+    Parameters
+    ----------
+    r1_N, r2_N : positions of the two points, shape (3,), not aligned with
+        the origin
+    a : semi-major axis of the ellipse; at least (r1 + r2 + c) / 4, with c
+        the distance between the two points
+
+    Returns
+    -------
+    focus_a_N, focus_b_N : the two possible positions of the second focus,
+        shape (3,). ``focus_a_N`` is on the side of the chord away from the
+        origin when the angle between the two points, seen from the
+        origin, is less than 180 degrees. For the
+        minimum value of a the two coincide, on the chord.
+
+    References
+    ----------
+    Battin, *An Introduction to the Mathematics and Methods of
+    Astrodynamics*; Prussing and Conway, *Orbital Mechanics*.
+    Lecture 7, two impulses are enough between any two orbits.
+
+    Notes
+    -----
+    Raises ``ValueError`` if a is below the minimum or if the two points are
+    aligned with the origin (the plane of the transfer is then not defined).
+    """
+    r1_N, r2_N = np.asarray(r1_N, dtype=float), np.asarray(r2_N, dtype=float)
+    r1, r2 = np.linalg.norm(r1_N), np.linalg.norm(r2_N)
+
+    # Step 1: the chord, from the first point to the second.
+    chord_N = r2_N - r1_N
+    c = np.linalg.norm(chord_N)
+    normal_N = np.cross(r1_N, r2_N)
+    if np.linalg.norm(normal_N) <= 1e-12 * r1 * r2:
+        raise ValueError("the two points are aligned with the origin")
+    a_min = 0.25 * (r1 + r2 + c)
+    if a < a_min * (1.0 - 1e-12):
+        raise ValueError(f"a = {a} is below the minimum (r1 + r2 + c) / 4 = {a_min}")
+
+    # Step 2: radii of the two circles on which the second focus must lie.
+    radius_1 = 2.0 * a - r1                      # about the first point
+    radius_2 = 2.0 * a - r2                      # about the second point
+
+    # Step 3: intersection of the two circles. Along the chord, at the
+    #         distance x from the first point; then at the distance y on
+    #         either side of the chord, in the plane of the transfer.
+    along_N = chord_N / c
+    across_N = np.cross(normal_N / np.linalg.norm(normal_N), along_N)
+    x = (radius_1**2 - radius_2**2 + c**2) / (2.0 * c)
+    y = np.sqrt(max(radius_1**2 - x**2, 0.0))
+    foot_N = r1_N + x * along_N
+    return foot_N - y * across_N, foot_N + y * across_N
+
+
+def two_impulse_transfer(r1_N, v1_N, r2_N, v2_N, a, mu, focus: int = 0, short_way: bool = True):
+    """Two impulses from a point of one orbit to a point of another orbit.
+
+    The transfer orbit is an ellipse of semi-major axis a through the two
+    points (see ``vacant_foci``). The first impulse, at the first point,
+    changes the velocity of the initial orbit into that of the ellipse; the
+    second, at the second point, changes the velocity of the ellipse into
+    that of the final orbit. The two orbits can have any shape and any
+    plane.
+
+    Parameters
+    ----------
+    r1_N, v1_N : position and velocity on the initial orbit, at the point of
+        the first impulse, shape (3,)
+    r2_N, v2_N : position and velocity on the final orbit, at the point of
+        the second impulse, shape (3,)
+    a : semi-major axis of the transfer ellipse (the free parameter)
+    mu : gravitational parameter
+    focus : 0 or 1, which of the two ellipses (see ``vacant_foci``)
+    short_way : True to go from the first point to the second through the
+        angle smaller than 180 degrees, False to go the other way round
+
+    Returns
+    -------
+    dv1_N, dv2_N : the two impulses, components in the inertial basis N
+    tof : time of flight on the transfer ellipse
+    e : eccentricity of the transfer ellipse
+
+    References
+    ----------
+    Battin, *An Introduction to the Mathematics and Methods of
+    Astrodynamics*; Prussing and Conway, *Orbital Mechanics*.
+    Lecture 7, two impulses are enough between any two orbits.
+
+    Notes
+    -----
+    The construction always gives a transfer; it does not look for the
+    cheapest one, and it does not check that the ellipse stays above the
+    surface of the central body: compare its periapsis radius, a (1 - e),
+    with the radius of the body. Total cost: the sum of the magnitudes of
+    the two impulses.
+    """
+    from .anomalies import f2M                   # local import: avoids a circular import
+
+    r1_N, v1_N = np.asarray(r1_N, dtype=float), np.asarray(v1_N, dtype=float)
+    r2_N, v2_N = np.asarray(r2_N, dtype=float), np.asarray(v2_N, dtype=float)
+
+    # Step 1: the second focus fixes the ellipse. Its eccentricity vector
+    #         points from the origin away from the second focus, and its
+    #         magnitude is the distance between the foci divided by 2a.
+    focus_N = vacant_foci(r1_N, r2_N, a)[focus]
+    e_N = -focus_N / (2.0 * a)
+    e = np.linalg.norm(e_N)
+
+    # Step 2: angular momentum of the transfer orbit: magnitude from the
+    #         semilatus rectum, direction normal to the plane of the two
+    #         points, with the sense of the chosen way round.
+    p = a * (1.0 - e**2)
+    h = np.sqrt(mu * p)
+    normal_N = np.cross(r1_N, r2_N)
+    h_hat_N = normal_N / np.linalg.norm(normal_N)
+    if not short_way:
+        h_hat_N = -h_hat_N
+
+    # Step 3: velocity on the ellipse at each point, from the definition of
+    #         the eccentricity vector,  e = v x h / mu - r_hat,  solved for
+    #         v:  v = (mu / h) h_hat x (e + r_hat).
+    def velocity(r_N):
+        return (mu / h) * np.cross(h_hat_N, e_N + r_N / np.linalg.norm(r_N))
+
+    vt1_N, vt2_N = velocity(r1_N), velocity(r2_N)
+
+    # Step 4: the two impulses.
+    dv1_N = vt1_N - v1_N
+    dv2_N = v2_N - vt2_N
+
+    # Step 5: time of flight, from the true anomalies of the two points on
+    #         the ellipse and Kepler's equation.
+    def true_anomaly(r_N):
+        return np.arctan2(h_hat_N @ np.cross(e_N, r_N), e_N @ r_N)
+
+    if e > 1e-12:
+        dM = np.mod(f2M(true_anomaly(r2_N), e) - f2M(true_anomaly(r1_N), e), 2.0 * np.pi)
+    else:                                        # circular transfer: the angle itself
+        dM = np.mod(np.arctan2(h_hat_N @ np.cross(r1_N, r2_N), r1_N @ r2_N), 2.0 * np.pi)
+    tof = dM / np.sqrt(mu / a**3)
+    return dv1_N, dv2_N, tof, e
+
 
 __all__ = [
     "exhaust_velocity", "rocket_dv", "mass_ratio", "propellant_mass",
     "apply_impulse", "energy_change", "apse_change_dv", "single_impulse_dv",
     "orbits_intersect", "hohmann", "bielliptic", "hohmann_vs_bielliptic",
-    "finite_burn",
+    "finite_burn", "vacant_foci", "two_impulse_transfer",
 ]

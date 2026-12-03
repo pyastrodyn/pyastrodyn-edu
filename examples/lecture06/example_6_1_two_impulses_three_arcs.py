@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Example problem 6.6: Two impulses, three Keplerian arcs
+# # Example problem 6.1: Two impulses, three Keplerian arcs
 #
 # **Lecture 6, the impulsive approximation: motion with one or multiple
 # burns.** Inspired by the worked examples of Curtis, *Orbital Mechanics for
@@ -245,13 +245,13 @@ data = {"r0": r0, "theta_start": theta_start_deg, "e1": e1, "argp1": argp1_deg, 
 results = {"p1": p1, "a1": a1, "p2": p2, "a2": a2, "r_burn2": r_burn2, "dv1_H": dv1_H, "dv2_H": dv2_H,
            "dv1": dv1, "dv2": dv2, "dv_total": dv_total, "t1": t1, "t2": t2, "t_end": t_end,
            "r_end_N": r_end_N, "v_end_N": v_end_N}
-validation.compare("L6-6", data, results)
+validation.compare("L6-1", data, results)
 
 # %% [markdown]
 # ## Now try
 #
 # 1. Both impulses have a radial component. Which part of each impulse
-#    changes the energy of the orbit? (Example problems 6.3 and 6.9.)
+#    changes the energy of the orbit? (Example problems 7.5 and 6.9.)
 # 2. Set `e2 = 0.0`: the second impulse then makes the orbit circular at the
 #    distance of the second burn point. How does the total cost change?
 # 3. In section 6, replace the three arcs by one single call of

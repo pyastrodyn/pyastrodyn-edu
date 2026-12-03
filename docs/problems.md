@@ -514,160 +514,7 @@ Starting from the state of problem L5-1, find the four Lagrange coefficients for
 
 ## Lecture 6
 
-### L6-1. Propellant for an apogee burn
-
-A geostationary satellite has a mass of 3500 kg at separation from the launcher and must provide a velocity change of 1.47 km/s with a storable bipropellant engine of specific impulse 320 s. Find the exhaust velocity, the mass ratio, the propellant burnt and the final mass.
-
-**Given**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `dv` | 1.47 | km/s |
-| `isp` | 320 | s |
-| `m0` | 3500 | kg |
-| `g0` | 0.00980665 | km/s^2 |
-
-**Results**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `exhaust_velocity` | 3.138128 | km/s |
-| `mass_ratio` | 1.597488 | - |
-| `propellant_mass` | 1309.06 | kg |
-| `final_mass` | 2190.94 | kg |
-
-**Worked out in** `examples/lecture06/example_6_1_propellant_mass.ipynb` (notebook) and `examples/lecture06/example_6_1_propellant_mass.py` (script).
-
-**Independent check.** The rocket equation applied to the initial and final mass must return the velocity change.
-
-*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
-
-### L6-2. A prograde burn at perigee
-
-A spacecraft is at the perigee of an orbit with perigee altitude 300 km and apogee altitude 800 km. It fires its engine along the velocity for a velocity change of 0.1 km/s. Find the new semi-major axis, eccentricity, and perigee and apogee altitudes.
-
-**Given**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `perigee_altitude` | 300 | km |
-| `apogee_altitude` | 800 | km |
-| `dv_H` | [0, 0.1, 0] | km/s |
-| `R` | 6378.137 | km |
-| `mu` | 398600.4418 | km^3/s^2 |
-
-**Results**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `a_new` | 7124.126 | km |
-| `e_new` | 0.06260263 | - |
-| `perigee_altitude_new` | 300 | km |
-| `apogee_altitude_new` | 1191.978 | km |
-
-**Worked out in** `examples/lecture06/example_6_2_prograde_burn_at_perigee.ipynb` (notebook) and `examples/lecture06/example_6_2_prograde_burn_at_perigee.py` (script).
-
-**Independent check.** The perigee must not move, and the formula for the tangential burn that moves the opposite apse must return 0.1 km/s.
-
-*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
-
-### L6-3. The Oberth effect
-
-A spacecraft is on a geostationary transfer orbit with perigee altitude 400 km and apogee altitude 35786 km. Compare a prograde velocity change of 0.1 km/s applied at perigee and at apogee: the specific energy gained, and how far the opposite apse rises.
-
-**Given**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `perigee_altitude` | 400 | km |
-| `apogee_altitude` | 35786 | km |
-| `dv` | 0.1 | km/s |
-| `R` | 6378.137 | km |
-| `mu` | 398600.4418 | km^3/s^2 |
-
-**Results**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `v_perigee` | 10.06603 | km/s |
-| `v_apogee` | 1.618175 | km/s |
-| `energy_gain_perigee` | 1.011603 | km^2/s^2 |
-| `energy_gain_apogee` | 0.1668175 | km^2/s^2 |
-| `ratio` | 6.064132 | - |
-| `apogee_rise` | 6941.298 | km |
-| `perigee_rise` | 1023.434 | km |
-
-**Worked out in** `examples/lecture06/example_6_3_oberth_effect.ipynb` (notebook) and `examples/lecture06/example_6_3_oberth_effect.py` (script).
-
-**Independent check.** Each gain is recomputed as the difference of the specific energies of the orbits before and after the burn.
-
-*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
-
-### L6-4. A burn with radial and normal components
-
-The spacecraft of problem L5-1 applies a velocity change with Hill components 0.05 km/s radial, 0 transverse and 0.2 km/s normal. Find the orbital elements after the burn.
-
-**Given**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `a` | 9500 | km |
-| `e` | 0.15 | - |
-| `i` | 52 | deg |
-| `raan` | 40 | deg |
-| `argp` | 110 | deg |
-| `f` | 75 | deg |
-| `mu` | 398600.4418 | km^3/s^2 |
-| `dv_H` | [0.05, 0, 0.2] | km/s |
-
-**Results**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `a` | 9531.218 | km |
-| `e` | 0.1576714 | - |
-| `i` | 50.32335 | deg |
-| `raan` | 39.80942 | deg |
-| `argp` | 109.7104 | deg |
-| `f` | 75.4091 | deg |
-
-**Worked out in** `examples/lecture06/example_6_4_burn_in_hill_components.ipynb` (notebook) and `examples/lecture06/example_6_4_burn_in_hill_components.py` (script).
-
-**Independent check.** The position is unchanged, and the change of the magnitude of the velocity follows from the three Hill components.
-
-*Inspired by the worked examples in Schaub and Junkins, *Analytical Mechanics of Space Systems*. The statement and the numbers were written for this library.*
-
-### L6-5. One impulse between two intersecting orbits
-
-A spacecraft on a circular orbit of radius 7000 km must move, with one impulse, onto a coplanar orbit with semi-major axis 8400 km and eccentricity 0.2. Check that the orbits intersect; at the crossing point where the new orbit is outbound find its true anomaly, the two speeds, the flight-path angle of the new orbit and the velocity change.
-
-**Given**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `r1` | 7000 | km |
-| `a2` | 8400 | km |
-| `e2` | 0.2 | - |
-| `mu` | 398600.4418 | km^3/s^2 |
-
-**Results**
-
-| Quantity | Value | Unit |
-|---|---|---|
-| `intersect` | yes |  |
-| `f2` | 40.5358 | deg |
-| `v1` | 7.546053 | km/s |
-| `v2` | 8.150669 | km/s |
-| `flight_path_angle_2` | 6.437676 | deg |
-| `dv` | 1.068277 | km/s |
-
-**Worked out in** `examples/lecture06/example_6_5_single_impulse.ipynb` (notebook) and `examples/lecture06/example_6_5_single_impulse.py` (script).
-
-**Independent check.** The velocity change is recomputed as the difference of the two velocity vectors at the common point.
-
-*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
-
-### L6-6. Two impulses, three Keplerian arcs
+### L6-1. Two impulses, three Keplerian arcs
 
 A spacecraft moves in one plane; the polar angle theta is measured from a fixed axis. It starts at theta = 215 degrees on a circular orbit of radius 8000 km. At theta = 360 degrees a first impulse puts it on an orbit with eccentricity 0.4 and argument of periapsis -40 degrees. At theta = 150 degrees a second impulse puts it on an orbit with eccentricity 0.2 and argument of periapsis 100 degrees, which it follows up to theta = 290 degrees. Find the two orbits, the two impulses in Hill components (radial, transverse, normal), their magnitudes, the times of the two burns and of the end, and the final state.
 
@@ -705,13 +552,13 @@ A spacecraft moves in one plane; the polar angle theta is measured from a fixed 
 | `r_end_N` | [8288.642, -22772.86, 0] | km |
 | `v_end_N` | [3.361371, 1.390702, 0] | km/s |
 
-**Worked out in** `examples/lecture06/example_6_6_two_impulses_three_arcs.ipynb` (notebook) and `examples/lecture06/example_6_6_two_impulses_three_arcs.py` (script).
+**Worked out in** `examples/lecture06/example_6_1_two_impulses_three_arcs.ipynb` (notebook) and `examples/lecture06/example_6_1_two_impulses_three_arcs.py` (script).
 
 **Independent check.** The equation of motion is integrated numerically arc by arc: stop at each burn time, add the impulse to the velocity, restart. The final state must agree.
 
 *Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
 
-### L6-7. Propellant for a sequence of impulses
+### L6-2. Propellant for a sequence of impulses
 
 A spacecraft of 1000 kg performs two impulses with the same engine, of specific impulse 320 s: first 2.397 km/s, then 1.456 km/s (the two impulses of a Hohmann transfer from low Earth orbit to the geostationary orbit). Find the propellant of each impulse, the mass after each, the total propellant, and the propellant that the second impulse would need if it were given first.
 
@@ -737,44 +584,107 @@ A spacecraft of 1000 kg performs two impulses with the same engine, of specific 
 | `propellant_total` | 707.0643 | kg |
 | `propellant_2_if_first` | 371.2181 | kg |
 
-**Worked out in** `examples/lecture06/example_6_7_propellant_for_two_impulses.ipynb` (notebook) and `examples/lecture06/example_6_7_propellant_for_two_impulses.py` (script).
+**Worked out in** `examples/lecture06/example_6_2_propellant_for_two_impulses.ipynb` (notebook) and `examples/lecture06/example_6_2_propellant_for_two_impulses.py` (script).
 
 **Independent check.** The total must equal the propellant of one impulse equal to the sum of the two, and must not depend on their order.
 
 *Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
 
-### L6-8. Finite burn or impulse?
+### L6-3. Propellant for an apogee burn
 
-A spacecraft on a circular orbit at 400 km altitude must raise its apoapsis to the geostationary radius. The velocity change is the one of the impulsive maneuver, but it is delivered by a burn of finite duration, along the velocity, with constant thrust acceleration, centred on the point where the impulse would be given. For burn times of 1, 5, 10 and 20 minutes find the fraction of the orbit flown during the burn, the apoapsis radius reached, and the equivalent loss of velocity change (from the orbital energy reached).
+A geostationary satellite has a mass of 3500 kg at separation from the launcher and must provide a velocity change of 1.47 km/s with a storable bipropellant engine of specific impulse 320 s. Find the exhaust velocity, the mass ratio, the propellant burnt and the final mass.
 
 **Given**
 
 | Quantity | Value | Unit |
 |---|---|---|
-| `altitude` | 400 | km |
-| `burn_minutes` | [1, 5, 10, 20] | min |
-| `sidereal_day` | 86164.1006372 | s |
-| `R` | 6378.137 | km |
+| `dv` | 1.47 | km/s |
+| `isp` | 320 | s |
+| `m0` | 3500 | kg |
+| `g0` | 0.00980665 | km/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `exhaust_velocity` | 3.138128 | km/s |
+| `mass_ratio` | 1.597488 | - |
+| `propellant_mass` | 1309.06 | kg |
+| `final_mass` | 2190.94 | kg |
+
+**Worked out in** `examples/lecture06/example_6_3_propellant_mass.ipynb` (notebook) and `examples/lecture06/example_6_3_propellant_mass.py` (script).
+
+**Independent check.** The rocket equation applied to the initial and final mass must return the velocity change.
+
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
+
+### L6-4. One impulse between two intersecting orbits
+
+A spacecraft on a circular orbit of radius 7000 km must move, with one impulse, onto a coplanar orbit with semi-major axis 8400 km and eccentricity 0.2. Check that the orbits intersect; at the crossing point where the new orbit is outbound find its true anomaly, the two speeds, the flight-path angle of the new orbit and the velocity change.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `r1` | 7000 | km |
+| `a2` | 8400 | km |
+| `e2` | 0.2 | - |
 | `mu` | 398600.4418 | km^3/s^2 |
 
 **Results**
 
 | Quantity | Value | Unit |
 |---|---|---|
-| `dv` | 2.39747 | km/s |
-| `r_target` | 42164.2 | km |
-| `period_minutes` | 92.5604 | min |
-| `orbit_fraction_percent` | [1.08038, 5.40188, 10.8038, 21.6075] | % |
-| `apoapsis` | [42150.9, 41839, 40929, 38019.4] | km |
-| `dv_loss_percent` | [0.00864569, 0.213613, 0.82493, 2.92219] | % |
+| `intersect` | yes |  |
+| `f2` | 40.5358 | deg |
+| `v1` | 7.546053 | km/s |
+| `v2` | 8.150669 | km/s |
+| `flight_path_angle_2` | 6.437676 | deg |
+| `dv` | 1.068277 | km/s |
 
-**Worked out in** `examples/lecture06/example_6_8_finite_burn.ipynb` (notebook) and `examples/lecture06/example_6_8_finite_burn.py` (script).
+**Worked out in** `examples/lecture06/example_6_4_single_impulse.ipynb` (notebook) and `examples/lecture06/example_6_4_single_impulse.py` (script).
 
-**Independent check.** The same burns are integrated with the fixed-step Runge-Kutta method of order 4 written out independently; a very short burn must return the impulsive result.
+**Independent check.** The velocity change is recomputed as the difference of the two velocity vectors at the common point.
 
-*Inspired by the worked examples in Vallado, *Fundamentals of Astrodynamics and Applications*. The statement and the numbers were written for this library.*
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
 
-### L6-9. A radial impulse
+### L6-5. A burn with radial and normal components
+
+The spacecraft of problem L5-1 applies a velocity change with Hill components 0.05 km/s radial, 0 transverse and 0.2 km/s normal. Find the orbital elements after the burn.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `a` | 9500 | km |
+| `e` | 0.15 | - |
+| `i` | 52 | deg |
+| `raan` | 40 | deg |
+| `argp` | 110 | deg |
+| `f` | 75 | deg |
+| `mu` | 398600.4418 | km^3/s^2 |
+| `dv_H` | [0.05, 0, 0.2] | km/s |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `a` | 9531.218 | km |
+| `e` | 0.1576714 | - |
+| `i` | 50.32335 | deg |
+| `raan` | 39.80942 | deg |
+| `argp` | 109.7104 | deg |
+| `f` | 75.4091 | deg |
+
+**Worked out in** `examples/lecture06/example_6_5_burn_in_hill_components.ipynb` (notebook) and `examples/lecture06/example_6_5_burn_in_hill_components.py` (script).
+
+**Independent check.** The position is unchanged, and the change of the magnitude of the velocity follows from the three Hill components.
+
+*Inspired by the worked examples in Schaub and Junkins, *Analytical Mechanics of Space Systems*. The statement and the numbers were written for this library.*
+
+## Lecture 7
+
+### L7-1. A radial impulse
 
 A spacecraft is on a circular orbit at 400 km altitude. An impulse of 0.1 km/s is applied radially outward. Find the new orbit: eccentricity, true anomaly of the maneuver point, semi-latus rectum, perigee and apogee altitudes, and the change of the semi-major axis.
 
@@ -799,13 +709,81 @@ A spacecraft is on a circular orbit at 400 km altitude. An impulse of 0.1 km/s i
 | `apogee_altitude` | 489.5565 | km |
 | `a_change` | 1.152807 | km |
 
-**Worked out in** `examples/lecture06/example_6_9_radial_impulse.ipynb` (notebook) and `examples/lecture06/example_6_9_radial_impulse.py` (script).
+**Worked out in** `examples/lecture07/example_7_1_radial_impulse.ipynb` (notebook) and `examples/lecture07/example_7_1_radial_impulse.py` (script).
 
 **Independent check.** The angular momentum does not change, so the semi-latus rectum equals the radius of the circle; the eccentricity equals the impulse divided by the circular speed.
 
 *Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
 
-### L6-10. Reboost of a space station
+### L7-2. From an impulse to the orbital elements, and back
+
+A spacecraft is on an orbit with semi-major axis 7200 km, eccentricity 0.05, inclination 51.6 degrees, right ascension of the ascending node 30 degrees and argument of perigee 40 degrees. At the true anomaly of 60 degrees it applies an impulse with Hill components (radial, transverse, normal) of 0.05, 0.10 and 0.08 km/s. (a) Find the new orbital elements. (b) Compare the exact change of the semi-major axis with the first-order one. (c) Go back: find all the impulses at that point that give the new semi-major axis, semi-latus rectum and inclination, and recover the impulse that was applied.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `a` | 7200 | km |
+| `e` | 0.05 | - |
+| `i` | 51.6 | deg |
+| `raan` | 30 | deg |
+| `argp` | 40 | deg |
+| `f` | 60 | deg |
+| `dv_H` | [0.05, 0.1, 0.08] | km/s |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `a` | 7411.3 | km |
+| `e` | 0.07270152 | - |
+| `i` | 51.49948 | deg |
+| `raan` | 30.74558 | deg |
+| `argp` | 55.35227 | deg |
+| `f` | 44.1841 | deg |
+| `p` | 7372.127 | km |
+| `a_change_exact` | 211.2997 | km |
+| `a_change_first_order` | 202.8174 | km |
+| `inverse_dv_magnitudes` | [3.214138, 0.1374773, 3.288077, 0.7068711] | km/s |
+| `inverse_dv_H_recovered` | [0.05, 0.1, 0.08] | km/s |
+
+**Worked out in** `examples/lecture07/example_7_2_impulse_to_elements_and_back.ipynb` (notebook) and `examples/lecture07/example_7_2_impulse_to_elements_and_back.py` (script).
+
+**Independent check.** The angular momentum, the energy and the eccentricity vector after the impulse are computed from their closed-form changes and compared with those of the new elements; each of the four impulses of the inverse problem is applied to the state and must give the same semi-major axis, semi-latus rectum and inclination.
+
+*Inspired by the worked examples in Schaub and Junkins, *Analytical Mechanics of Space Systems*. The statement and the numbers were written for this library.*
+
+### L7-3. A prograde burn at perigee
+
+A spacecraft is at the perigee of an orbit with perigee altitude 300 km and apogee altitude 800 km. It fires its engine along the velocity for a velocity change of 0.1 km/s. Find the new semi-major axis, eccentricity, and perigee and apogee altitudes.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `perigee_altitude` | 300 | km |
+| `apogee_altitude` | 800 | km |
+| `dv_H` | [0, 0.1, 0] | km/s |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `a_new` | 7124.126 | km |
+| `e_new` | 0.06260263 | - |
+| `perigee_altitude_new` | 300 | km |
+| `apogee_altitude_new` | 1191.978 | km |
+
+**Worked out in** `examples/lecture07/example_7_3_prograde_burn_at_perigee.ipynb` (notebook) and `examples/lecture07/example_7_3_prograde_burn_at_perigee.py` (script).
+
+**Independent check.** The perigee must not move, and the formula for the tangential burn that moves the opposite apse must return 0.1 km/s.
+
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
+
+### L7-4. Reboost of a space station
 
 A space station is on a circular orbit at 400 km altitude. (a) For one prograde impulse of 1 m/s find the change of the semi-major axis, at first order and exactly, the new eccentricity and the rise of the apogee. (b) Find the two impulses that raise the whole circular orbit by 2 km. (c) Compare the first-order formula with the exact change of the semi-major axis for prograde impulses of 1 m/s, 10 m/s, 100 m/s, 1 km/s and 2.397 km/s.
 
@@ -837,8 +815,218 @@ A space station is on a circular orbit at 400 km altitude. (a) For one prograde 
 | `table_a_change_first_order` | [1.767774, 17.67774, 176.7774, 1767.774, 4237.353] | km |
 | `table_error_percent` | [-0.03260023, -0.325964, -3.255842, -32.20155, -76.03133] | % |
 
-**Worked out in** `examples/lecture06/example_6_10_reboost.ipynb` (notebook) and `examples/lecture06/example_6_10_reboost.py` (script).
+**Worked out in** `examples/lecture07/example_7_4_reboost.ipynb` (notebook) and `examples/lecture07/example_7_4_reboost.py` (script).
 
 **Independent check.** The impulses are applied to the state and the orbits recomputed from it: semi-major axis and eccentricity after one impulse, and a circular orbit 2 km higher after the two.
 
 *Inspired by the worked examples in Schaub and Junkins, *Analytical Mechanics of Space Systems*. The statement and the numbers were written for this library.*
+
+### L7-5. The Oberth effect
+
+A spacecraft is on a geostationary transfer orbit with perigee altitude 400 km and apogee altitude 35786 km. Compare a prograde velocity change of 0.1 km/s applied at perigee and at apogee: the specific energy gained, and how far the opposite apse rises.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `perigee_altitude` | 400 | km |
+| `apogee_altitude` | 35786 | km |
+| `dv` | 0.1 | km/s |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `v_perigee` | 10.06603 | km/s |
+| `v_apogee` | 1.618175 | km/s |
+| `energy_gain_perigee` | 1.011603 | km^2/s^2 |
+| `energy_gain_apogee` | 0.1668175 | km^2/s^2 |
+| `ratio` | 6.064132 | - |
+| `apogee_rise` | 6941.298 | km |
+| `perigee_rise` | 1023.434 | km |
+
+**Worked out in** `examples/lecture07/example_7_5_oberth_effect.ipynb` (notebook) and `examples/lecture07/example_7_5_oberth_effect.py` (script).
+
+**Independent check.** Each gain is recomputed as the difference of the specific energies of the orbits before and after the burn.
+
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
+
+### L7-6. Finite burn or impulse?
+
+A spacecraft on a circular orbit at 400 km altitude must raise its apoapsis to the geostationary radius. The velocity change is the one of the impulsive maneuver, but it is delivered by a burn of finite duration, along the velocity, with constant thrust acceleration, centred on the point where the impulse would be given. For burn times of 1, 5, 10 and 20 minutes find the fraction of the orbit flown during the burn, the apoapsis radius reached, and the equivalent loss of velocity change (from the orbital energy reached).
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude` | 400 | km |
+| `burn_minutes` | [1, 5, 10, 20] | min |
+| `sidereal_day` | 86164.1006372 | s |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `dv` | 2.39747 | km/s |
+| `r_target` | 42164.2 | km |
+| `period_minutes` | 92.5604 | min |
+| `orbit_fraction_percent` | [1.08038, 5.40188, 10.8038, 21.6075] | % |
+| `apoapsis` | [42150.9, 41839, 40929, 38019.4] | km |
+| `dv_loss_percent` | [0.00864569, 0.213613, 0.82493, 2.92219] | % |
+
+**Worked out in** `examples/lecture07/example_7_6_finite_burn.ipynb` (notebook) and `examples/lecture07/example_7_6_finite_burn.py` (script).
+
+**Independent check.** The same burns are integrated with the fixed-step Runge-Kutta method of order 4 written out independently; a very short burn must return the impulsive result.
+
+*Inspired by the worked examples in Vallado, *Fundamentals of Astrodynamics and Applications*. The statement and the numbers were written for this library.*
+
+### L7-7. Two impulses between two arbitrary orbits
+
+A spacecraft is on an orbit with a = 7000 km, e = 0.02, i = 30 deg, right ascension of the node 40 deg, argument of periapsis 20 deg. It must reach the orbit with a = 13000 km, e = 0.25, i = 45 deg, node at 60 deg, argument of periapsis 50 deg. The first impulse is given at the true anomaly of 10 deg on the first orbit, the second at the true anomaly of 100 deg on the second orbit. The transfer orbit is an ellipse through the two points: find the smallest semi-major axis it can have; then, for a semi-major axis 1.2 times larger and the second focus on the side of the centre of attraction, find the two impulses, their sum and the time of flight. How does the cost change with the semi-major axis and with the choice of the focus?
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `a_1` | 7000 | km |
+| `e_1` | 0.02 | - |
+| `i_1` | 30 | deg |
+| `raan_1` | 40 | deg |
+| `argp_1` | 20 | deg |
+| `f_1` | 10 | deg |
+| `a_2` | 13000 | km |
+| `e_2` | 0.25 | - |
+| `i_2` | 45 | deg |
+| `raan_2` | 60 | deg |
+| `argp_2` | 50 | deg |
+| `f_2` | 100 | deg |
+| `a_ratio` | 1.2 | - |
+| `focus` | 1 | - |
+| `scan_from` | 1 | - |
+| `scan_to` | 3 | - |
+| `scan_points` | 201 | - |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `r1` | 6862.044 | km |
+| `r2` | 12740.6 | km |
+| `angle_at_centre` | 134.87 | deg |
+| `a_min` | 9461.151 | km |
+| `a` | 11353.38 | km |
+| `focus_N` | [-2830.421, -8026.133, -2939.164] | km |
+| `e` | 0.3965259 | - |
+| `r_periapsis` | 6851.471 | km |
+| `dv1_N` | [0.6084486, -1.528316, 3.323785] | km/s |
+| `dv2_N` | [1.032044, -0.399096, -0.1405805] | km/s |
+| `dv1` | 3.708572 | km/s |
+| `dv2` | 1.115417 | km/s |
+| `dv_total` | 4.823989 | km/s |
+| `tof_minutes` | 49.44153 | min |
+| `best_ratio` | 1.11 | - |
+| `best_focus` | 1 | - |
+| `best_dv_total` | 4.629032 | km/s |
+
+**Worked out in** `examples/lecture07/example_7_7_two_impulses_between_two_orbits.ipynb` (notebook) and `examples/lecture07/example_7_7_two_impulses_between_two_orbits.py` (script).
+
+**Independent check.** The first impulse is applied to the state on the first orbit, the motion is integrated numerically for the time of flight, and the second impulse is applied: the orbital elements must be those of the second orbit, at the required true anomaly.
+
+*Inspired by the worked examples in Battin, *An Introduction to the Mathematics and Methods of Astrodynamics*. The statement and the numbers were written for this library.*
+
+### L7-8. Hohmann or bi-elliptic?
+
+A spacecraft must go from a circular orbit of radius 6800 km to a coplanar circular orbit of radius 122400 km, 18 times larger. Compare the Hohmann transfer with the bi-elliptic transfer whose intermediate apogee is at 250000 km: velocity changes and transfer times.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `r1` | 6800 | km |
+| `r2` | 122400 | km |
+| `rb` | 250000 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `hohmann_dv_total` | 4.101627 | km/s |
+| `hohmann_tof_hours` | 22.69485 | h |
+| `bielliptic_dv1` | 3.026993 | km/s |
+| `bielliptic_dv2` | 0.7331803 | km/s |
+| `bielliptic_dv3` | -0.2864323 | km/s |
+| `bielliptic_dv_total` | 4.046606 | km/s |
+| `bielliptic_tof_hours` | 174.653 | h |
+
+**Worked out in** `examples/lecture07/example_7_8_hohmann_or_bielliptic.ipynb` (notebook) and `examples/lecture07/example_7_8_hohmann_or_bielliptic.py` (script).
+
+**Independent check.** The three burns are applied one after the other to the state: the final orbit must be circular with the required radius.
+
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
+
+### L7-9. Hohmann transfer from low Earth orbit to geostationary orbit
+
+Find the two velocity changes, their sum and the transfer time of the Hohmann transfer from a circular orbit at 400 km altitude to the geostationary orbit, in the same plane.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude_1` | 400 | km |
+| `sidereal_day` | 86164.1006372 | s |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `r2` | 42164.17 | km |
+| `dv1` | 2.397473 | km/s |
+| `dv2` | 1.456487 | km/s |
+| `dv_total` | 3.85396 | km/s |
+| `tof_hours` | 5.291273 | h |
+
+**Worked out in** `examples/lecture07/example_7_9_hohmann_leo_to_geo.ipynb` (notebook) and `examples/lecture07/example_7_9_hohmann_leo_to_geo.py` (script).
+
+**Independent check.** The first burn is applied to the state on the initial orbit: the resulting orbit must have its apogee on the final orbit, and the second burn must make it circular.
+
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
+
+### L7-10. Why changing the plane is expensive
+
+For a circular orbit at 400 km altitude find the cost of a pure plane change of 1, 5, 10, 28.5, 60 and 90 degrees, as a fraction of the speed and in km/s. Compare with the cost of raising the same orbit to the geostationary radius: to which plane change is it equal? Find the cost of one degree on the low orbit, on the geostationary orbit, and at the apoapsis of the transfer orbit between them.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude` | 400 | km |
+| `beta_table` | [1, 5, 10, 28.5, 60, 90] | deg |
+| `sidereal_day` | 86164.1006372 | s |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `table_dv_fraction_percent` | [1.745307, 8.723877, 17.43115, 49.23066, 100, 141.4214] | % |
+| `table_dv` | [0.1338399, 0.6689956, 1.336718, 3.775282, 7.668558, 10.84498] | km/s |
+| `raise_dv` | 3.85396 | km/s |
+| `equivalent_beta` | 29.10692 | deg |
+| `one_degree_low_orbit` | 0.1338399 | km/s |
+| `one_degree_geostationary` | 0.05366226 | km/s |
+| `one_degree_transfer_apoapsis` | 0.02824209 | km/s |
+
+**Worked out in** `examples/lecture07/example_7_10_cost_of_a_plane_change.ipynb` (notebook) and `examples/lecture07/example_7_10_cost_of_a_plane_change.py` (script).
+
+**Independent check.** The velocity vector is rotated about the radial direction and the length of the difference of the two vectors is measured.
+
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*

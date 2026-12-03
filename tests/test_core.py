@@ -565,3 +565,20 @@ def test_integrator_options_and_the_effect_of_the_tolerance():
     assert error(atol=1e-9) < 1e-3                          # explicit absolute tolerance
     # SciPy's own default tolerances are far too loose for an orbit.
     assert error(rtol=1e-3, atol=1e-6) > 1000 * error()
+
+
+# --- Lecture 7 -----------------------------------------------------------------
+
+
+def test_plane_angle_special_cases():
+    assert np.isclose(ad.plane_angle(0.3, 1.0, 0.8, 1.0), 0.5)          # same node: difference of the inclinations
+    assert np.isclose(ad.plane_angle(0.5 * np.pi, 0.2, 0.5 * np.pi, 0.9), 0.7)   # polar orbits: difference of the nodes
+    assert np.isclose(ad.plane_angle(0.4, 2.0, 0.4, 2.0), 0.0)
+    assert np.isclose(ad.plane_change_dv(7.5, np.pi / 3), 7.5)          # equilateral velocity triangle
+
+
+def test_hohmann_plane_change_reduces_to_hohmann():
+    dv1, dv2, _ = ad.hohmann(7000.0, 42164.0, ad.MU_EARTH)
+    c1, c2 = ad.hohmann_plane_change(7000.0, 42164.0, 0.0, 0.0, ad.MU_EARTH)
+    assert np.isclose(c1, dv1) and np.isclose(c2, dv2)
+    assert np.isclose(ad.bielliptic_plane_change(1.0, 0.7), 2.0 * np.sin(0.35))

@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Example problem 6.5: One impulse between two intersecting orbits
+# # Example problem 6.4: One impulse between two intersecting orbits
 #
 # **Lecture 6, general single impulse: the velocity triangle.** Inspired by
 # the worked examples of Curtis, *Orbital Mechanics for Engineering
@@ -143,7 +143,7 @@ plt.show()
 data = {"r1": r1, "a2": a2, "e2": e2, "mu": mu}
 results = {"intersect": intersect, "f2": np.degrees(f2), "v1": v1, "v2": v2,
            "flight_path_angle_2": np.degrees(gamma2), "dv": dv}
-validation.compare("L6-5", data, results)
+validation.compare("L6-4", data, results)
 
 # %% [markdown]
 # ## Now try

@@ -3,6 +3,40 @@
 All notable changes of PyAstroDyn-edu are listed here, the most recent first.
 Function names may still change before version 0.1.0.
 
+## 0.0.15 (December 2026)
+
+- New functions `vacant_foci` and `two_impulse_transfer` (module
+  `maneuvers`): the two impulses that take a spacecraft from a point of one
+  orbit to a point of any other orbit, on an ellipse of chosen semi-major
+  axis through the two points.
+- New example problem 7.7, "Two impulses between two arbitrary orbits".
+- Two example problems of Lecture 7 are renumbered, to follow the order of
+  the slides. Old to new: 7.7 (Hohmann transfer to the geostationary orbit)
+  to 7.9; 7.9 (why changing the plane is expensive) to 7.10. Their data and
+  results did not change.
+- Example problem 7.8, "Hohmann or bi-elliptic?", now names the same book in
+  the example and in the problems document (Curtis).
+- README: Battin, and Prussing and Conway, added to the books cited; the
+  text on the maneuvers, on the number of problems per lecture and on the
+  module `plane_change` brought up to date.
+- Example problem 7.4 gives the address of the game *Reboost*.
+- Example problem 7.10, "Why changing the plane is expensive": new last
+  section, from the desired inclination and node to the angle of the plane
+  change (`plane_angle`) and its cost.
+- No change of the other functions and of the other example problems.
+
+## 0.0.14 (November 2026)
+
+- The example problems of Lectures 6 to 8 are renumbered, to follow the order
+  of the slides after the lectures were divided anew. The problems and their
+  data did not change, only their numbers and folders. Old to new:
+  6.1 to 6.3, 6.2 to 7.3, 6.3 to 7.5, 6.4 to 6.5, 6.5 to 6.4, 6.6 to 6.1,
+  6.7 to 6.2, 6.8 to 7.6, 6.9 to 7.1, 6.10 to 7.4.
+- New example problem 7.2, "From an impulse to the orbital elements, and
+  back". The Hohmann and bi-elliptic examples are 7.7 and 7.8, the cost of a
+  plane change is 7.9.
+- No change of the functions.
+
 ## 0.0.13 (November 2026)
 
 - README, section 9: the use of AI is now disclosed with the line "AI use:
@@ -48,6 +82,7 @@ First version distributed outside the author's group.
   its integrals, numerical integration, conic sections, elliptical orbits,
   anomalies and Kepler's equation, rotation matrices, orbital elements and
   Lagrange coefficients; units and scaling.
+- Lecture 7: coplanar transfers and the pure plane change.
 - Example problems for every lecture, each as a script and as a notebook,
   with stored results and an independent check.
 - Documents generated from the code: function guide, problems, cross-reference

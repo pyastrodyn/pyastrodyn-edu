@@ -40,10 +40,11 @@ What this means in practice:
   and in which lecture it is taught. The code is commented step by step, and
   the hardest algorithms also exist in a single-state version meant for a
   first reading (section 6).
-- **Stated models.** This version covers Lectures 1 to 6. Keplerian motion
+- **Stated models.** This version covers Lectures 1 to 7. Keplerian motion
   is that of the ideal two-body problem: no perturbations there (no J2, no
   drag, no third body).
-  The maneuvers are impulsive burns in that same ideal problem.
+  The maneuvers are impulsive burns in that same ideal problem; one function
+  integrates a burn of finite duration.
 - **Stated tolerances.** Closed-form functions are accurate to floating-point
   rounding. The iterative and numerical ones (the solver of Kepler's equation
   and the integrators) state their tolerance and their measured accuracy in
@@ -120,6 +121,11 @@ r_N, v_N = ad.propagate_kepler_rv(r_N, v_N, T / 4.0, mu)
 ```python
 # A prograde burn of 0.1 km/s, given in Hill components (radial, transverse, normal)
 v_N = ad.apply_impulse(r_N, v_N, [0.0, 0.1, 0.0])
+```
+
+```python
+# Hohmann transfer between two circular orbits
+dv1, dv2, tof = ad.hohmann(6678.0, 42164.0, mu)
 ```
 
 Every function has a documentation string; in Jupyter, type `ad.coe2rv?`.
@@ -250,7 +256,8 @@ checked, the equivalent in each tool.
 | 3 | Elliptical and circular orbits, period, geosynchronous orbit; scaling | `conics`, `anomalies`, `units` |
 | 4 | Mean anomaly, Kepler's equation, position as a function of time | `anomalies`, `kepler` |
 | 5 | Rotation matrices, state and orbital elements, equinoctial elements, Lagrange coefficients | `rotations`, `elements`, `lagrange` |
-| 6 | Rocket equation, impulsive burns, single-impulse maneuvers, tangential impulses at the apses, Oberth effect, burn of finite duration | `maneuvers` |
+| 6 | Rocket equation, impulsive burns, single-impulse maneuvers, components of an impulse | `maneuvers` |
+| 7 | Effect of an impulse on the energy, on the eccentricity vector and on the orbital elements; tangential impulses at the apses, Oberth effect, burn of finite duration, two impulses between two arbitrary orbits, Hohmann and bi-elliptic transfers (functions in `maneuvers`); pure plane change (the module also contains the functions for the change of the node and for the combined maneuvers, used in Lecture 8) | `plane_change` |
 
 Also: `constants`, `plotting`, `validation`, and `single_state`.
 
@@ -276,7 +283,7 @@ out in full, for teaching. The notebook of Lecture 1 measures the accuracy of
 both against the exact solution.
 
 **Validation problems.** `docs/problems.md` contains worked problems with
-their data and results, two to four per lecture, which you can reproduce by
+their data and results, two to ten per lecture, which you can reproduce by
 hand or with the library. The automatic tests check every one of them by an
 independent method.
 
@@ -298,6 +305,9 @@ lecture slides.
 - H. Schaub and J. L. Junkins, *Analytical Mechanics of Space Systems*.
 - K. T. Alfriend, S. R. Vadali, P. Gurfil, J. P. How and L. S. Breger,
   *Spacecraft Formation Flying* (notation only, so far).
+- R. H. Battin, *An Introduction to the Mathematics and Methods of
+  Astrodynamics*.
+- J. E. Prussing and B. A. Conway, *Orbital Mechanics*.
 
 The library is an independent implementation, written from the mathematics.
 The validation problems were written for this library; where a problem says

@@ -1,7 +1,7 @@
 # %% [markdown]
-# # Example problem 6.2: A prograde burn at perigee
+# # Example problem 7.3: A prograde burn at perigee
 #
-# **Lecture 6, the impulsive approximation; raising and lowering the apses.**
+# **Lecture 7, the impulsive approximation; raising and lowering the apses.**
 # Inspired by the worked examples of Curtis, *Orbital Mechanics for
 # Engineering Students*; the statement and the numbers were written for this
 # library.
@@ -141,7 +141,7 @@ data = {"perigee_altitude": perigee_altitude, "apogee_altitude": apogee_altitude
         "R": R, "mu": mu}
 results = {"a_new": a_new, "e_new": e_new, "perigee_altitude_new": perigee_altitude_new,
            "apogee_altitude_new": apogee_altitude_new}
-validation.compare("L6-2", data, results)
+validation.compare("L7-3", data, results)
 
 # %% [markdown]
 # ## Now try

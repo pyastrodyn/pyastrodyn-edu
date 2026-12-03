@@ -1,7 +1,7 @@
 # %% [markdown]
-# # Example problem 6.8: Finite burn or impulse?
+# # Example problem 7.6: Finite burn or impulse?
 #
-# **Lecture 6, equation of motion with thrust; finite burn or impulse.**
+# **Lecture 7, equation of motion with thrust; finite burn or impulse.**
 # Inspired by Vallado, *Fundamentals of Astrodynamics and Applications*; the
 # statement and the numbers were written for this library.
 #
@@ -15,7 +15,7 @@
 # the orbital energy reached).
 #
 # This is the example of the slide "Effect of finite burn duration: LEO to
-# GTO example" of Lecture 6: its table is the one printed in section 4.
+# GTO example" of Lecture 7: its table is the one printed in section 4.
 #
 # This example exists as a notebook and as a script with the same content.
 # How to use them: Step 11 of `docs/getting_started.md`.
@@ -173,7 +173,7 @@ plt.show()
 data = {"altitude": altitude, "burn_minutes": burn_minutes, "sidereal_day": sidereal_day, "R": R, "mu": mu}
 results = {"dv": dv, "r_target": r_target, "period_minutes": period / 60.0,
            "orbit_fraction_percent": fractions, "apoapsis": apoapses, "dv_loss_percent": losses}
-validation.compare("L6-8", data, results)
+validation.compare("L7-6", data, results)
 
 # %% [markdown]
 # ## Now try

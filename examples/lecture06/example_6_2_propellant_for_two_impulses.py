@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Example problem 6.7: Propellant for a sequence of impulses
+# # Example problem 6.2: Propellant for a sequence of impulses
 #
 # **Lecture 6, the rocket equation: propellant mass for a sequence of
 # impulses.** Inspired by the worked examples of Curtis, *Orbital Mechanics
@@ -135,7 +135,7 @@ data = {"m0": m0, "isp": isp, "dv1": dv1, "dv2": dv2, "g0": g0}
 results = {"exhaust_velocity": ve, "propellant_1": propellant_1, "mass_after_1": mass_after_1,
            "propellant_2": propellant_2, "final_mass": final_mass, "propellant_total": propellant_total,
            "propellant_2_if_first": propellant_2_if_first}
-validation.compare("L6-7", data, results)
+validation.compare("L6-2", data, results)
 
 # %% [markdown]
 # ## Now try

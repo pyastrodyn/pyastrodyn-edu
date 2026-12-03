@@ -1,7 +1,7 @@
 # %% [markdown]
-# # Example problem 6.3: The Oberth effect
+# # Example problem 7.5: The Oberth effect
 #
-# **Lecture 6, where to burn: the Oberth effect.** Inspired by the worked
+# **Lecture 7, where to burn: the Oberth effect.** Inspired by the worked
 # examples of Curtis, *Orbital Mechanics for Engineering Students*; the
 # statement and the numbers were written for this library.
 #
@@ -10,7 +10,7 @@
 # change of 0.1 km/s applied at perigee and at apogee: the specific energy
 # gained, and how far the opposite apse rises.
 #
-# This is the example of the slide "The Oberth effect" of Lecture 6.
+# This is the example of the slide "The Oberth effect" of Lecture 7.
 #
 # This example exists as a notebook and as a script with the same content.
 # How to use them: Step 11 of `docs/getting_started.md`.
@@ -149,7 +149,7 @@ data = {"perigee_altitude": perigee_altitude, "apogee_altitude": apogee_altitude
 results = {"v_perigee": v_perigee, "v_apogee": v_apogee, "energy_gain_perigee": gain_perigee,
            "energy_gain_apogee": gain_apogee, "ratio": ratio, "apogee_rise": apogee_rise,
            "perigee_rise": perigee_rise}
-validation.compare("L6-3", data, results)
+validation.compare("L7-5", data, results)
 
 # %% [markdown]
 # ## Now try

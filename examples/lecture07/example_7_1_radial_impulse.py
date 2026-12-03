@@ -1,7 +1,7 @@
 # %% [markdown]
-# # Example problem 6.9: A radial impulse
+# # Example problem 7.1: A radial impulse
 #
-# **Lecture 6, effect of an impulse on the energy and on the angular
+# **Lecture 7, effect of an impulse on the energy and on the angular
 # momentum.** Inspired by the worked examples of Curtis, *Orbital Mechanics
 # for Engineering Students*; the statement and the numbers were written for
 # this library.
@@ -11,7 +11,7 @@
 # eccentricity, true anomaly of the maneuver point, semi-latus rectum,
 # perigee and apogee altitudes, and the change of the semi-major axis.
 #
-# This is the example of the slide "Example: a radial impulse" of Lecture 6.
+# This is the example of the slide "Example: a radial impulse" of Lecture 7.
 #
 # This example exists as a notebook and as a script with the same content.
 # How to use them: Step 11 of `docs/getting_started.md`.
@@ -147,7 +147,7 @@ plt.show()
 data = {"altitude": altitude, "dv_radial": dv_radial, "R": R, "mu": mu}
 results = {"v_circular": v_circular, "e": e, "f": np.degrees(f), "p": p,
            "perigee_altitude": perigee_altitude, "apogee_altitude": apogee_altitude, "a_change": a_change}
-validation.compare("L6-9", data, results)
+validation.compare("L7-1", data, results)
 
 # %% [markdown]
 # ## Now try

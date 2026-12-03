@@ -1,7 +1,7 @@
 # %% [markdown]
-# # Example problem 6.10: Reboost of a space station
+# # Example problem 7.4: Reboost of a space station
 #
-# **Lecture 6, tangential impulses; short burn or small burn.** Inspired by
+# **Lecture 7, tangential impulses; short burn or small burn.** Inspired by
 # Schaub and Junkins, *Analytical Mechanics of Space Systems*; the statement
 # and the numbers were written for this library.
 #
@@ -15,7 +15,7 @@
 #
 # This is the example of the slides "Example: reboost of a space station"
 # (parts a and b) and "Effect of a small impulse on the energy" (part c) of
-# Lecture 6.
+# Lecture 7.
 #
 # This example exists as a notebook and as a script with the same content.
 # How to use them: Step 11 of `docs/getting_started.md`.
@@ -180,7 +180,7 @@ results = {"mean_motion": n, "period_minutes": period / 60.0, "a_change_first_or
            "raise_dv1": raise_dv1, "raise_dv2": raise_dv2, "raise_dv_total": raise_dv_total,
            "table_a_change_exact": table_exact, "table_a_change_first_order": table_first_order,
            "table_error_percent": table_error_percent}
-validation.compare("L6-10", data, results)
+validation.compare("L7-4", data, results)
 
 # %% [markdown]
 # ## Now try
@@ -189,5 +189,7 @@ validation.compare("L6-10", data, results)
 #    back? Compare with the rule of thumb.
 # 2. In part (c) the error is about 2.5 times dv / v for the small impulses.
 #    Check it on the table.
-# 3. Play the game *Reboost*: for one of its missions compute the impulses
-#    with this example, and compare with your result in the game.
+# 3. Play the game *Reboost*
+#    (https://pyastrodyn.github.io/astrodyn-games/reboost/): for one of its
+#    missions compute the impulses with this example, and compare with your
+#    result in the game.

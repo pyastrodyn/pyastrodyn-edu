@@ -40,8 +40,8 @@ ends with a link back to this map.
 <table>
 <tr><th colspan="4" align="left">Part 2: maneuvers</th></tr>
 <tr>
-<td align="center" width="170"><a href="#maneuvers"><b>maneuvers</b></a><br>Lecture 6<br>13 functions</td>
-<td width="170"></td>
+<td align="center" width="170"><a href="#maneuvers"><b>maneuvers</b></a><br>Lecture 6<br>15 functions</td>
+<td align="center" width="170"><a href="#plane_change"><b>plane_change</b></a><br>Lecture 7<br>6 functions</td>
 <td width="170"></td>
 <td width="170"></td>
 </tr>
@@ -61,7 +61,7 @@ ends with a link back to this map.
 <tr><th colspan="4" align="left">For reading and checking</th></tr>
 <tr>
 <td align="center" width="170"><a href="#single_state"><b>single_state</b></a><br>The hardest algorithms, for one state<br>3 functions</td>
-<td align="center" width="170"><a href="#validation"><b>validation</b></a><br>The validation problems<br>26 problems</td>
+<td align="center" width="170"><a href="#validation"><b>validation</b></a><br>The validation problems<br>31 problems</td>
 <td width="170"></td>
 <td width="170"></td>
 </tr>
@@ -80,12 +80,13 @@ Which modules each one uses:
 | Part 1, Lectures 1 to 5: the two-body problem | [`rotations`](#rotations) | Lecture 5 | 8 | none |
 | Part 1, Lectures 1 to 5: the two-body problem | [`elements`](#elements) | Lecture 5 | 4 | `rotations` |
 | Part 1, Lectures 1 to 5: the two-body problem | [`lagrange`](#lagrange) | Lecture 5 | 2 | none |
-| Part 2: maneuvers | [`maneuvers`](#maneuvers) | Lecture 6 | 13 | `conics`, `rotations` |
+| Part 2: maneuvers | [`maneuvers`](#maneuvers) | Lecture 6 | 15 | `conics`, `rotations` |
+| Part 2: maneuvers | [`plane_change`](#plane_change) | Lecture 7 | 6 | `conics`, `maneuvers` |
 | Support, used in every lecture | [`constants`](#constants) | Values for the Earth | 5 constants | none |
 | Support, used in every lecture | [`units`](#units) | Lecture 3, scaling | 1 class | none |
 | Support, used in every lecture | [`plotting`](#plotting) | Figures of an orbit | 2 | `conics` |
 | For reading and checking | [`single_state`](#single_state) | The hardest algorithms, for one state | 3 | none |
-| For reading and checking | [`validation`](#validation) | The validation problems | 5 | all the computing modules |
+| For reading and checking | [`validation`](#validation) | The validation problems | 6 | all the computing modules |
 
 ---
 
@@ -1369,6 +1370,8 @@ maneuver is the sum of the absolute values.
 | [`bielliptic`](#bielliptic) | Bi-elliptic transfer between two coplanar circular orbits. |
 | [`hohmann_vs_bielliptic`](#hohmann_vs_bielliptic) | Total cost of the Hohmann and of the bi-elliptic transfer, made dimensionless. |
 | [`finite_burn`](#finite_burn) | State at the end of a burn of finite duration, thrust along the velocity. |
+| [`vacant_foci`](#vacant_foci) | Second focus of the ellipses of semi-major axis a through two points. |
+| [`two_impulse_transfer`](#two_impulse_transfer) | Two impulses from a point of one orbit to a point of another orbit. |
 
 ### exhaust_velocity
 
@@ -1482,7 +1485,7 @@ Change of specific energy caused by an impulsive velocity change.
 **References**
 
 Curtis, *Orbital Mechanics for Engineering Students*.
-Lecture 6, where to burn: the Oberth effect.
+Lecture 7, where to burn: the Oberth effect.
 
 **Notes**
 
@@ -1509,7 +1512,7 @@ Tangential velocity change at one apse that moves the opposite apse.
 **References**
 
 Curtis, *Orbital Mechanics for Engineering Students*.
-Lecture 6, raising and lowering the apses.
+Lecture 7, raising and lowering the apses.
 
 ### single_impulse_dv
 
@@ -1584,7 +1587,7 @@ Hohmann transfer between two coplanar circular orbits.
 
 Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
 *Fundamentals of Astrodynamics and Applications*.
-Lecture 6, coplanar transfers.
+Lecture 7, coplanar transfers.
 
 **Notes**
 
@@ -1616,7 +1619,7 @@ onto a second ellipse with periapsis r2; at r2 to circularise.
 
 Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
 *Fundamentals of Astrodynamics and Applications*.
-Lecture 6, coplanar transfers.
+Lecture 7, coplanar transfers.
 
 **Notes**
 
@@ -1645,7 +1648,7 @@ Total cost of the Hohmann and of the bi-elliptic transfer, made dimensionless.
 
 Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
 *Fundamentals of Astrodynamics and Applications*.
-Lecture 6, the bi-elliptic transfer: when it wins.
+Lecture 7, the bi-elliptic transfer: when it wins.
 
 **Notes**
 
@@ -1688,7 +1691,7 @@ acceleration a_T = dv / burn_time. Comparing its result with
 
 Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
 *Fundamentals of Astrodynamics and Applications*.
-Lecture 6, equation of motion with thrust; finite burn or impulse.
+Lecture 7, equation of motion with thrust; finite burn or impulse.
 
 **Notes**
 
@@ -1697,6 +1700,284 @@ acceleration is constant; a real engine of constant thrust accelerates
 more towards the end. The thrust follows the direction of the velocity
 during the burn. For `burn_time` much shorter than the orbital period
 the result tends to the impulsive one.
+
+### vacant_foci
+
+`vacant_foci(r1_N, r2_N, a)`
+
+Second focus of the ellipses of semi-major axis a through two points.
+
+An ellipse with one focus at the origin (the centre of attraction) passes
+through two points if the distances of each point from the two foci add
+up to 2a. The second (vacant) focus is therefore at the distance
+2a - r1 from the first point and 2a - r2 from the second one: it is at
+the intersection of two circles, in the plane of the two points and of
+the origin. The circles meet in two points, so there are two ellipses.
+
+**Parameters**
+
+- `r1_N, r2_N` (positions of the two points, shape (3,), not aligned with)
+  the origin
+- `a` (semi-major axis of the ellipse; at least (r1 + r2 + c) / 4, with c)
+  the distance between the two points
+
+**Returns**
+
+- `focus_a_N, focus_b_N` (the two possible positions of the second focus,)
+  shape (3,). `focus_a_N` is on the side of the chord away from the
+  origin when the angle between the two points, seen from the
+  origin, is less than 180 degrees. For the
+  minimum value of a the two coincide, on the chord.
+
+**References**
+
+Battin, *An Introduction to the Mathematics and Methods of
+Astrodynamics*; Prussing and Conway, *Orbital Mechanics*.
+Lecture 7, two impulses are enough between any two orbits.
+
+**Notes**
+
+Raises `ValueError` if a is below the minimum or if the two points are
+aligned with the origin (the plane of the transfer is then not defined).
+
+### two_impulse_transfer
+
+`two_impulse_transfer(r1_N, v1_N, r2_N, v2_N, a, mu, focus=0, short_way=True)`
+
+Two impulses from a point of one orbit to a point of another orbit.
+
+The transfer orbit is an ellipse of semi-major axis a through the two
+points (see `vacant_foci`). The first impulse, at the first point,
+changes the velocity of the initial orbit into that of the ellipse; the
+second, at the second point, changes the velocity of the ellipse into
+that of the final orbit. The two orbits can have any shape and any
+plane.
+
+**Parameters**
+
+- `r1_N, v1_N` (position and velocity on the initial orbit, at the point of)
+  the first impulse, shape (3,)
+- `r2_N, v2_N` (position and velocity on the final orbit, at the point of)
+  the second impulse, shape (3,)
+- `a` (semi-major axis of the transfer ellipse (the free parameter))
+- `mu` (gravitational parameter)
+- `focus` (0 or 1, which of the two ellipses (see `vacant_foci`))
+- `short_way` (True to go from the first point to the second through the)
+  angle smaller than 180 degrees, False to go the other way round
+
+**Returns**
+
+- `dv1_N, dv2_N` (the two impulses, components in the inertial basis N)
+- `tof` (time of flight on the transfer ellipse)
+- `e` (eccentricity of the transfer ellipse)
+
+**References**
+
+Battin, *An Introduction to the Mathematics and Methods of
+Astrodynamics*; Prussing and Conway, *Orbital Mechanics*.
+Lecture 7, two impulses are enough between any two orbits.
+
+**Notes**
+
+The construction always gives a transfer; it does not look for the
+cheapest one, and it does not check that the ellipse stays above the
+surface of the central body: compare its periapsis radius, a (1 - e),
+with the radius of the body. Total cost: the sum of the magnitudes of
+the two impulses.
+
+---
+
+## plane_change
+
+File `pyastrodyn_edu/plane_change.py`. Lecture 7. [Back to the map](#map-of-the-library).
+
+Maneuvers 2 (first part): changes of the orbital plane.
+
+Any consistent unit system; angles in radians. Every scalar argument may be
+one value or an array of n values.
+
+The cost of rotating a velocity of magnitude v by the angle beta, without
+changing its magnitude, is  2 v sin(beta / 2).  When the speed must change
+too, one combined impulse costs the third side of the velocity triangle: use
+`single_impulse_dv(v1, v2, beta)` of the module `maneuvers`, with the
+angle between the planes in the place of the difference of the flight-path
+angles.
+
+| Function | What it does |
+|---|---|
+| [`plane_angle`](#plane_angle) | Angle between two orbital planes. |
+| [`plane_change_dv`](#plane_change_dv) | Cost of a pure plane change: the speed does not change. |
+| [`node_change`](#node_change) | Plane change that moves the ascending node and keeps the inclination. |
+| [`hohmann_plane_change`](#hohmann_plane_change) | Hohmann transfer between two circular orbits in different planes. |
+| [`optimal_plane_split`](#optimal_plane_split) | Best division of a plane change between the two impulses of a Hohmann transfer. |
+| [`bielliptic_plane_change`](#bielliptic_plane_change) | Cost of a plane change of a circular orbit done far away, with three impulses. |
+
+### plane_angle
+
+`plane_angle(i1, raan1, i2, raan2)`
+
+Angle between two orbital planes.
+
+**Parameters**
+
+- `i1, raan1` (inclination and right ascension of the ascending node of the first orbit)
+- `i2, raan2` (the same for the second orbit)
+
+**Returns**
+
+- `beta` (angle between the two planes, from 0 to pi)
+
+**References**
+
+Vallado, *Fundamentals of Astrodynamics and Applications*.
+Lecture 7, angle between two orbital planes.
+
+**Notes**
+
+beta is the angle between the two unit vectors of the angular momentum:
+cos(beta) = cos(i1) cos(i2) + sin(i1) sin(i2) cos(raan2 - raan1).
+
+### plane_change_dv
+
+`plane_change_dv(v_transverse, beta)`
+
+Cost of a pure plane change: the speed does not change.
+
+**Parameters**
+
+- `v_transverse` (transverse component of the velocity at the maneuver point)
+  (the whole speed on a circular orbit or at an apse)
+- `beta` (angle between the old and the new plane)
+
+**Returns**
+
+- dv = 2 v_transverse sin(beta / 2)
+
+**References**
+
+Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
+*Fundamentals of Astrodynamics and Applications*.
+Lecture 7, pure plane change.
+
+**Notes**
+
+The maneuver point must be on the line where the two planes intersect.
+The radial component of the velocity lies in both planes and is not
+rotated: only the transverse component counts.
+
+### node_change
+
+`node_change(i, delta_raan)`
+
+Plane change that moves the ascending node and keeps the inclination.
+
+**Parameters**
+
+- `i` (inclination (the same before and after))
+- `delta_raan` (change of the right ascension of the ascending node)
+
+**Returns**
+
+- `beta` (angle between the old and the new plane)
+- `u` (argument of latitude of the maneuver point on the old orbit (the)
+  other possible point is the opposite one, u + pi)
+
+**References**
+
+Vallado, *Fundamentals of Astrodynamics and Applications*.
+Lecture 8, inclination or node: where to burn along the orbit.
+
+**Notes**
+
+For a small change the maneuver point is at the maximum latitude,
+u = pi / 2. The cost is `plane_change_dv(v_transverse, beta)`.
+
+### hohmann_plane_change
+
+`hohmann_plane_change(r1, r2, beta1, beta2, mu)`
+
+Hohmann transfer between two circular orbits in different planes.
+
+Each of the two impulses is a combined maneuver: it changes the speed and
+rotates the plane, by beta1 at the first impulse and by beta2 at the second.
+
+**Parameters**
+
+- `r1, r2` (radii of the initial and of the final circular orbit)
+- `beta1` (plane rotation done with the first impulse (at r1))
+- `beta2` (plane rotation done with the second impulse (at r2))
+- `mu` (gravitational parameter)
+
+**Returns**
+
+- `dv1, dv2` (magnitudes of the two impulses (positive))
+
+**References**
+
+Vallado, *Fundamentals of Astrodynamics and Applications*; Curtis,
+*Orbital Mechanics for Engineering Students*.
+Lecture 8, combined maneuver; splitting the plane change.
+
+**Notes**
+
+The total plane change is beta1 + beta2. With beta1 = beta2 = 0 the
+magnitudes are those of `hohmann`.
+
+### optimal_plane_split
+
+`optimal_plane_split(r1, r2, beta, mu)`
+
+Best division of a plane change between the two impulses of a Hohmann transfer.
+
+**Parameters**
+
+- `r1, r2` (radii of the initial and of the final circular orbit (single values))
+- `beta` (total angle between the two planes)
+- `mu` (gravitational parameter)
+
+**Returns**
+
+- `beta1` (rotation to be done with the first impulse; the second impulse)
+  does the rest, beta - beta1
+
+**References**
+
+Vallado, *Fundamentals of Astrodynamics and Applications*.
+Lecture 8, splitting the plane change between the two impulses.
+
+**Notes**
+
+Found numerically: the total cost of `hohmann_plane_change` is
+minimised over beta1 between 0 and beta. One transfer per call.
+
+### bielliptic_plane_change
+
+`bielliptic_plane_change(rb_ratio, beta)`
+
+Cost of a plane change of a circular orbit done far away, with three impulses.
+
+Raise the apoapsis to rb, rotate the plane there, come back and
+circularise at the original radius.
+
+**Parameters**
+
+- `rb_ratio` (rb / r, radius of the apoapsis divided by the radius of the orbit (>= 1))
+- `beta` (angle between the old and the new plane)
+
+**Returns**
+
+- Total velocity change divided by the circular speed (dimensionless).
+
+**References**
+
+Vallado, *Fundamentals of Astrodynamics and Applications*.
+Lecture 8, large plane changes: go far first.
+
+**Notes**
+
+With rb_ratio = 1 the result is the single impulse, 2 sin(beta / 2). The
+single impulse is the cheapest for beta below 38.94 degrees; above 60
+degrees the cost decreases as rb_ratio grows.
 
 ---
 
@@ -1985,6 +2266,7 @@ converted to radians inside `solve`.
 | [`compare`](#compare) | Compare the results of an example with the stored results of its problem. |
 | [`to_plain`](#to_plain) | Convert results to plain Python numbers, lists, strings and booleans. |
 | [`change_basis_HN`](#change_basis_hn) | Components in the Hill basis of the state (r_N, v_N) of a vector given in N. |
+| [`impulses_for_a_p_i`](#impulses_for_a_p_i) | The impulses, at the point r_N, that give a new orbit with given a, p and i. |
 
 ### Problem
 
@@ -2058,3 +2340,14 @@ Convert results to plain Python numbers, lists, strings and booleans.
 `change_basis_HN(r_N, v_N, vector_N)`
 
 Components in the Hill basis of the state (r_N, v_N) of a vector given in N.
+
+### impulses_for_a_p_i
+
+`impulses_for_a_p_i(r_N, v_N, a_new, p_new, i_new, mu)`
+
+The impulses, at the point r_N, that give a new orbit with given a, p and i.
+
+Returns an array of shape (4, 3): the four velocity changes, components in
+the Hill basis of the orbit before the burn. The order is: outgoing radial
+velocity with the two azimuths, then incoming radial velocity with the two
+azimuths. The azimuth is measured from the north, clockwise.

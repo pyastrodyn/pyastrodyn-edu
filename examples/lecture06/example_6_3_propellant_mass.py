@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Example problem 6.1: Propellant for an apogee burn
+# # Example problem 6.3: Propellant for an apogee burn
 #
 # **Lecture 6, the rocket equation.** Inspired by the worked examples of
 # Curtis, *Orbital Mechanics for Engineering Students*; the statement and the
@@ -128,7 +128,7 @@ plt.show()
 # %%
 data = {"dv": dv, "isp": isp, "m0": m0, "g0": g0}
 results = {"exhaust_velocity": ve, "mass_ratio": ratio, "propellant_mass": propellant, "final_mass": final_mass}
-validation.compare("L6-1", data, results)
+validation.compare("L6-3", data, results)
 
 # %% [markdown]
 # ## Now try
@@ -136,4 +136,4 @@ validation.compare("L6-1", data, results)
 # 1. Double the velocity change. Does the propellant double?
 # 2. With an electric engine, `isp = 1800.0`, how much propellant is needed?
 # 3. Two burns of 0.735 km/s, one after the other: is the total propellant
-#    the same as for one burn of 1.47 km/s? Example problem 6.7 answers.
+#    the same as for one burn of 1.47 km/s? Example problem 6.2 answers.

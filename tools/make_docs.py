@@ -30,6 +30,9 @@ PERTURBATION_MODULES = []                               # the second Part 2 grou
 # --- Lecture 6 ---
 MODULES += ["maneuvers"]
 MANEUVER_MODULES += [("maneuvers", "Lecture 6")]
+# --- Lecture 7 ---
+MODULES += ["plane_change"]
+MANEUVER_MODULES += [("plane_change", "Lecture 7")]
 # --- Modules not tied to one lecture ---
 MODULES += ["units", "plotting", "single_state"]
 

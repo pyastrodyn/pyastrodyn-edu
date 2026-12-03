@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Example problem 6.4: A burn with radial and normal components
+# # Example problem 6.5: A burn with radial and normal components
 #
 # **Lecture 6, the impulsive approximation.** Inspired by Schaub and
 # Junkins, *Analytical Mechanics of Space Systems*; the statement and the
@@ -138,7 +138,7 @@ print(f"angular momentum: {h_before:.3f} -> {h_after:.3f} km^2/s")
 # %%
 data = {"a": a, "e": e, "i": i_deg, "raan": raan_deg, "argp": argp_deg, "f": f_deg, "dv_H": dv_H, "mu": mu}
 results = dict(zip(("a", "e", "i", "raan", "argp", "f"), after))
-validation.compare("L6-4", data, results)
+validation.compare("L6-5", data, results)
 
 # %% [markdown]
 # ## Now try

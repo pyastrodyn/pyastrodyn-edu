@@ -29,5 +29,9 @@ from .units import *  # noqa: F401,F403
 from . import maneuvers  # noqa: E402
 from .maneuvers import *  # noqa: F401,F403,E402
 
+# --- Lecture 7: coplanar transfers and plane changes --------------------------
+from . import plane_change  # noqa: E402
+from .plane_change import *  # noqa: F401,F403,E402
+
 # --- Version -----------------------------------------------------------------
-__version__ = "0.0.13"
+__version__ = "0.0.15"
