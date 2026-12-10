@@ -42,6 +42,12 @@ ends with a link back to this map.
 <tr>
 <td align="center" width="170"><a href="#maneuvers"><b>maneuvers</b></a><br>Lecture 6<br>15 functions</td>
 <td align="center" width="170"><a href="#plane_change"><b>plane_change</b></a><br>Lecture 7<br>6 functions</td>
+<td align="center" width="170"><a href="#launch"><b>launch</b></a><br>Lecture 8<br>4 functions</td>
+<td align="center" width="170"><a href="#phasing"><b>phasing</b></a><br>Lecture 8<br>6 functions</td>
+</tr>
+<tr>
+<td align="center" width="170"><a href="#relative_motion"><b>relative_motion</b></a><br>Lecture 8<br>9 functions</td>
+<td width="170"></td>
 <td width="170"></td>
 <td width="170"></td>
 </tr>
@@ -50,7 +56,7 @@ ends with a link back to this map.
 <table>
 <tr><th colspan="4" align="left">Support, used in every lecture</th></tr>
 <tr>
-<td align="center" width="170"><a href="#constants"><b>constants</b></a><br>Values for the Earth<br>5 constants</td>
+<td align="center" width="170"><a href="#constants"><b>constants</b></a><br>Values for the Earth<br>6 constants</td>
 <td align="center" width="170"><a href="#units"><b>units</b></a><br>Lecture 3, scaling<br>1 class</td>
 <td align="center" width="170"><a href="#plotting"><b>plotting</b></a><br>Figures of an orbit<br>2 functions</td>
 <td width="170"></td>
@@ -61,7 +67,7 @@ ends with a link back to this map.
 <tr><th colspan="4" align="left">For reading and checking</th></tr>
 <tr>
 <td align="center" width="170"><a href="#single_state"><b>single_state</b></a><br>The hardest algorithms, for one state<br>3 functions</td>
-<td align="center" width="170"><a href="#validation"><b>validation</b></a><br>The validation problems<br>31 problems</td>
+<td align="center" width="170"><a href="#validation"><b>validation</b></a><br>The validation problems<br>42 problems</td>
 <td width="170"></td>
 <td width="170"></td>
 </tr>
@@ -82,7 +88,10 @@ Which modules each one uses:
 | Part 1, Lectures 1 to 5: the two-body problem | [`lagrange`](#lagrange) | Lecture 5 | 2 | none |
 | Part 2: maneuvers | [`maneuvers`](#maneuvers) | Lecture 6 | 15 | `conics`, `rotations` |
 | Part 2: maneuvers | [`plane_change`](#plane_change) | Lecture 7 | 6 | `conics`, `maneuvers` |
-| Support, used in every lecture | [`constants`](#constants) | Values for the Earth | 5 constants | none |
+| Part 2: maneuvers | [`launch`](#launch) | Lecture 8 | 4 | none |
+| Part 2: maneuvers | [`phasing`](#phasing) | Lecture 8 | 6 | `conics` |
+| Part 2: maneuvers | [`relative_motion`](#relative_motion) | Lecture 8 | 9 | none |
+| Support, used in every lecture | [`constants`](#constants) | Values for the Earth | 6 constants | none |
 | Support, used in every lecture | [`units`](#units) | Lecture 3, scaling | 1 class | none |
 | Support, used in every lecture | [`plotting`](#plotting) | Figures of an orbit | 2 | `conics` |
 | For reading and checking | [`single_state`](#single_state) | The hardest algorithms, for one state | 3 | none |
@@ -1981,6 +1990,602 @@ degrees the cost decreases as rb_ratio grows.
 
 ---
 
+## launch
+
+File `pyastrodyn_edu/launch.py`. Lecture 8. [Back to the map](#map-of-the-library).
+
+Maneuvers 2 (second part): launch into a given orbital plane.
+
+Any consistent unit system; angles in radians. Every scalar argument may be
+one value or an array of n values.
+
+Azimuth: angle of the horizontal velocity from the north, positive toward
+the east. Latitude: positive toward the north.
+
+| Function | What it does |
+|---|---|
+| [`launch_inclination`](#launch_inclination) | Inclination of the orbit reached with a given azimuth of the inertial velocity. |
+| [`launch_azimuth`](#launch_azimuth) | Azimuths of the inertial velocity that give the inclination i. |
+| [`site_speed`](#site_speed) | Eastward inertial speed of a point fixed to the surface of a rotating body. |
+| [`launch_window_angle`](#launch_window_angle) | Angle from the ascending node to the meridian of the site, when the site is in the orbital plane. |
+
+### launch_inclination
+
+`launch_inclination(latitude, azimuth)`
+
+Inclination of the orbit reached with a given azimuth of the inertial velocity.
+
+**Parameters**
+
+- `latitude` (latitude of the injection point)
+- `azimuth` (azimuth of the horizontal inertial velocity there)
+
+**Returns**
+
+- `i` (inclination, from cos(i) = cos(latitude) sin(azimuth))
+
+**References**
+
+Vallado, *Fundamentals of Astrodynamics and Applications*; Curtis,
+*Orbital Mechanics for Engineering Students*.
+Lecture 8, launch: azimuth and inclination.
+
+### launch_azimuth
+
+`launch_azimuth(i, latitude)`
+
+Azimuths of the inertial velocity that give the inclination i.
+
+**Parameters**
+
+- `i` (inclination of the orbit)
+- `latitude` (latitude of the injection point)
+
+**Returns**
+
+- `azimuth_north` (azimuth of the launch toward the north (from -pi/2 to pi/2))
+- `azimuth_south` (azimuth of the launch toward the south, pi - azimuth_north)
+
+**References**
+
+Vallado, *Fundamentals of Astrodynamics and Applications*; Curtis,
+*Orbital Mechanics for Engineering Students*.
+Lecture 8, launch: azimuth and inclination.
+
+**Notes**
+
+The result is nan when the inclination cannot be reached directly from
+that latitude, i.e. when i < |latitude| or i > pi - |latitude|. For a
+retrograde orbit azimuth_north is negative (toward the west).
+
+### site_speed
+
+`site_speed(latitude, radius, omega)`
+
+Eastward inertial speed of a point fixed to the surface of a rotating body.
+
+**Parameters**
+
+- `latitude` (latitude of the point)
+- `radius` (radius of the body)
+- `omega` (rotation rate of the body, rad per unit of time)
+
+**Returns**
+
+- omega * radius * cos(latitude)
+
+**References**
+
+Curtis, *Orbital Mechanics for Engineering Students*.
+Lecture 8, launch: the contribution of the rotation of the Earth.
+
+### launch_window_angle
+
+`launch_window_angle(i, latitude)`
+
+Angle from the ascending node to the meridian of the site, when the site is in the orbital plane.
+
+**Parameters**
+
+- `i` (inclination of the orbit)
+- `latitude` (latitude of the launch site)
+
+**Returns**
+
+- delta_alpha, with sin(delta_alpha) = tan(latitude) / tan(i)
+
+**References**
+
+Vallado, *Fundamentals of Astrodynamics and Applications*.
+Lecture 8, when to launch: the launch window.
+
+**Notes**
+
+The site crosses the orbital plane when its local sidereal angle is
+raan + delta_alpha (launch toward the north) or raan + pi - delta_alpha
+(launch toward the south). The result is nan if i < |latitude| or
+i > pi - |latitude|.
+
+---
+
+## phasing
+
+File `pyastrodyn_edu/phasing.py`. Lecture 8. [Back to the map](#map-of-the-library).
+
+Maneuvers 2 (third part): phasing, waiting orbits and rendezvous.
+
+Any consistent unit system; angles in radians. Every scalar argument may be
+one value or an array of n values.
+
+Phase angle: angle from the chaser to the target, measured along the motion.
+It is positive when the target is ahead.
+
+| Function | What it does |
+|---|---|
+| [`phasing_orbit`](#phasing_orbit) | Phasing orbit to reach a target on the same circular orbit. |
+| [`drift_rate`](#drift_rate) | Drift along a circular orbit after a small tangential impulse. |
+| [`synodic_period`](#synodic_period) | Time after which two bodies on coplanar circular orbits repeat their relative geometry. |
+| [`hohmann_phase_angle`](#hohmann_phase_angle) | Phase angle at the first impulse of a Hohmann transfer that ends in a rendezvous. |
+| [`waiting_time`](#waiting_time) | Time to wait until the phase angle has the needed value. |
+| [`nodal_regression_rate`](#nodal_regression_rate) | Mean rate of change of the right ascension of the ascending node due to the oblateness. |
+
+### phasing_orbit
+
+`phasing_orbit(r, phase_angle, revolutions, mu)`
+
+Phasing orbit to reach a target on the same circular orbit.
+
+The chaser leaves the circular orbit with a tangential impulse, makes N
+revolutions on the phasing orbit, and comes back to the maneuver point
+together with the target; a second, opposite impulse restores the
+circular orbit.
+
+**Parameters**
+
+- `r` (radius of the circular orbit of chaser and target)
+- `phase_angle` (angle by which the target is ahead (negative: behind))
+- `revolutions` (number N of revolutions of the chaser on the phasing orbit)
+- `mu` (gravitational parameter)
+
+**Returns**
+
+- `a` (semi-major axis of the phasing orbit)
+- `period_phasing` (its period)
+- `r_opposite` (radius of the apse opposite to the maneuver point)
+- `dv_total` (sum of the magnitudes of the two impulses)
+
+**References**
+
+Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
+*Fundamentals of Astrodynamics and Applications*.
+Lecture 8, the phasing orbit.
+
+**Notes**
+
+Target ahead: the phasing orbit is smaller, and r_opposite is its
+periapsis: check that it stays above the atmosphere. Target behind: the
+phasing orbit is larger. The total time is revolutions * period_phasing.
+
+### drift_rate
+
+`drift_rate(dv, a)`
+
+Drift along a circular orbit after a small tangential impulse.
+
+**Parameters**
+
+- `dv` (tangential impulse, positive along the velocity)
+- `a` (radius of the circular orbit)
+
+**Returns**
+
+- Change of the mean motion, -3 dv / a, in rad per unit of time. Negative:
+- the satellite falls behind (for a geostationary satellite, it drifts
+- toward the west).
+
+**References**
+
+Soop, *Handbook of Geostationary Orbits*.
+Lecture 8, repositioning a geostationary satellite.
+
+**Notes**
+
+First order in dv / v. A prograde impulse raises the orbit, and a higher
+orbit is slower.
+
+### synodic_period
+
+`synodic_period(n1, n2)`
+
+Time after which two bodies on coplanar circular orbits repeat their relative geometry.
+
+**Parameters**
+
+- `n1, n2` (mean motions of the two bodies, rad per unit of time)
+
+**Returns**
+
+- 2 pi / |n1 - n2|
+
+**References**
+
+Curtis, *Orbital Mechanics for Engineering Students*.
+Lecture 8, waiting orbits: the synodic period.
+
+### hohmann_phase_angle
+
+`hohmann_phase_angle(r1, r2)`
+
+Phase angle at the first impulse of a Hohmann transfer that ends in a rendezvous.
+
+**Parameters**
+
+- `r1` (radius of the circular orbit of the chaser)
+- `r2` (radius of the circular orbit of the target)
+
+**Returns**
+
+- Angle by which the target must be ahead of the chaser at the first
+- impulse: pi (1 - ((r1 + r2) / (2 r2))^(3/2)). Negative values mean that
+- the target must be behind.
+
+**References**
+
+Curtis, *Orbital Mechanics for Engineering Students*; Vallado,
+*Fundamentals of Astrodynamics and Applications*.
+Lecture 8, phase angle for a rendezvous with a Hohmann transfer.
+
+**Notes**
+
+During the transfer the chaser covers pi, the target covers its mean
+motion times the transfer time. The gravitational parameter cancels.
+
+### waiting_time
+
+`waiting_time(phase_angle_now, phase_angle_needed, n1, n2)`
+
+Time to wait until the phase angle has the needed value.
+
+**Parameters**
+
+- `phase_angle_now` (present angle from the chaser to the target)
+- `phase_angle_needed` (angle needed at the first impulse)
+- `n1` (mean motion of the chaser)
+- `n2` (mean motion of the target)
+
+**Returns**
+
+- Waiting time, between zero and one synodic period.
+
+**References**
+
+Curtis, *Orbital Mechanics for Engineering Students*.
+Lecture 8, phase angle for a rendezvous with a Hohmann transfer.
+
+**Notes**
+
+The phase angle changes at the constant rate -(n1 - n2).
+
+### nodal_regression_rate
+
+`nodal_regression_rate(a, e, i, mu, radius, j2)`
+
+Mean rate of change of the right ascension of the ascending node due to the oblateness.
+
+**Parameters**
+
+- `a, e, i` (semi-major axis, eccentricity and inclination)
+- `mu` (gravitational parameter)
+- `radius` (equatorial radius of the body)
+- `j2` (second zonal harmonic coefficient of the body)
+
+**Returns**
+
+- Rate of the node, rad per unit of time:
+- -(3/2) j2 n (radius / p)^2 cos(i),  with p = a (1 - e^2).
+
+**References**
+
+Vallado, *Fundamentals of Astrodynamics and Applications*; Curtis,
+*Orbital Mechanics for Engineering Students*.
+Lecture 8, the launch window; Lecture 10, where the formula is obtained
+and the node is changed by waiting.
+
+**Notes**
+
+Negative for a prograde orbit: the node moves toward the west.
+
+---
+
+## relative_motion
+
+File `pyastrodyn_edu/relative_motion.py`. Lecture 8. [Back to the map](#map-of-the-library).
+
+Equations of relative motion (Lecture 8): close rendezvous.
+
+A chief (the target) moves on a Keplerian reference orbit; a deputy (the
+chaser) moves close to it. The relative position rho = r_d - r_c is described
+in the Hill vector base of the chief: x radial, y along the transversal
+direction (along-track), z along the angular momentum (cross-track).
+
+Three levels of the same model:
+
+- the exact difference of the two Keplerian accelerations;
+- its linearization in rho / r_c (gravity gradient), written in the rotating
+  Hill frame of a chief on an elliptic orbit: linear equations with
+  time-varying coefficients; with the true anomaly as independent variable
+  and scaled coordinates they are the Tschauner-Hempel equations;
+- the circular case: the Hill-Clohessy-Wiltshire equations, with constant
+  coefficients.
+
+Units: any consistent system (in the examples: km, s, km^3/s^2).
+
+| Function | What it does |
+|---|---|
+| [`relative_acceleration_exact`](#relative_acceleration_exact) | Exact relative acceleration of the deputy with respect to the chief (inertial derivative). |
+| [`gravity_gradient_acceleration`](#gravity_gradient_acceleration) | Relative acceleration linearized in rho / r_c: the gravity gradient of a point mass. |
+| [`relative_state_hill`](#relative_state_hill) | Relative position and velocity of the deputy in the rotating Hill frame of the chief. |
+| [`lerm_derivatives`](#lerm_derivatives) | Linearized equations of relative motion in the Hill frame of a chief on any Keplerian orbit. |
+| [`tschauner_hempel_derivatives`](#tschauner_hempel_derivatives) | Tschauner-Hempel equations: relative motion about an elliptic orbit, in the true anomaly. |
+| [`hcw_derivatives`](#hcw_derivatives) | Hill-Clohessy-Wiltshire equations: relative motion about a circular orbit. |
+| [`hcw_propagate`](#hcw_propagate) | Closed-form solution of the Hill-Clohessy-Wiltshire equations. |
+| [`hcw_drift_rate`](#hcw_drift_rate) | Secular along-track drift rate of a Hill-Clohessy-Wiltshire trajectory. |
+| [`hcw_radial_offset`](#hcw_radial_offset) | Mean radial offset of a Hill-Clohessy-Wiltshire trajectory: the center of the relative ellipse. |
+
+### relative_acceleration_exact
+
+`relative_acceleration_exact(rho_N, r_c_N, mu)`
+
+Exact relative acceleration of the deputy with respect to the chief (inertial derivative).
+
+**Parameters**
+
+- `rho_N` (ndarray, shape (3,))
+  Position of the deputy relative to the chief, inertial components.
+- `r_c_N` (ndarray, shape (3,))
+  Position of the chief relative to the Primary, inertial components.
+- `mu` (float)
+  Gravitational parameter of the Primary.
+
+**Returns**
+
+- `a_N` (ndarray, shape (3,))
+  Second derivative of rho in the inertial frame:
+  -mu (r_c + rho) / |r_c + rho|^3 + mu r_c / r_c^3.
+
+**References**
+
+Alfriend, Vadali, Gurfil, How, Breger, *Spacecraft Formation Flying*,
+chapter 4. Lecture 8, close rendezvous: the relative equations of motion.
+
+### gravity_gradient_acceleration
+
+`gravity_gradient_acceleration(rho_N, r_c_N, mu)`
+
+Relative acceleration linearized in rho / r_c: the gravity gradient of a point mass.
+
+**Parameters**
+
+- `rho_N, r_c_N` (ndarray, shape (3,))
+  As in :func:`relative_acceleration_exact`.
+- `mu` (float)
+  Gravitational parameter of the Primary.
+
+**Returns**
+
+- `a_N` (ndarray, shape (3,))
+  -(mu / r_c^3) [rho - 3 (e_r . rho) e_r], with e_r the radial unit vector
+  of the chief.
+
+**References**
+
+Lecture 8, close rendezvous (gravity-gradient equation).
+
+**Notes**
+
+First-order Taylor expansion of r / r^3 about r_c. The error is of the
+order of (rho / r_c)^2 times mu / r_c^2.
+
+### relative_state_hill
+
+`relative_state_hill(r_c_N, v_c_N, r_d_N, v_d_N)`
+
+Relative position and velocity of the deputy in the rotating Hill frame of the chief.
+
+**Parameters**
+
+- `r_c_N, v_c_N` (ndarray, shape (3,))
+  Inertial position and velocity of the chief.
+- `r_d_N, v_d_N` (ndarray, shape (3,))
+  Inertial position and velocity of the deputy.
+
+**Returns**
+
+- `state_H` (ndarray, shape (6,))
+  (x, y, z, x_dot, y_dot, z_dot): components in the Hill vector base of the
+  chief, with the time derivatives taken in the rotating Hill frame.
+
+**References**
+
+Lecture 8, close rendezvous: in the Hill frame of the chief. Part 1,
+transport theorem.
+
+**Notes**
+
+The Hill frame rotates with the angular velocity h / r^2 along the
+angular momentum of the chief: the velocity seen in it is the inertial
+relative velocity minus omega x rho.
+
+### lerm_derivatives
+
+`lerm_derivatives(state_H, r_c, f_dot, f_ddot, mu)`
+
+Linearized equations of relative motion in the Hill frame of a chief on any Keplerian orbit.
+
+**Parameters**
+
+- `state_H` (ndarray, shape (6,))
+  (x, y, z, x_dot, y_dot, z_dot) in the Hill frame of the chief.
+- `r_c` (float)
+  Radius of the chief at this instant.
+- `f_dot, f_ddot` (float)
+  First and second time derivative of the true anomaly of the chief:
+  f_dot = h / r_c^2, f_ddot = -2 f_dot r_c_dot / r_c.
+- `mu` (float)
+  Gravitational parameter of the Primary.
+
+**Returns**
+
+- `d_state` (ndarray, shape (6,))
+  Time derivative of the state:
+  x_ddot =  2 f_dot y_dot + f_ddot y + f_dot^2 x + 2 mu x / r_c^3,
+  y_ddot = -2 f_dot x_dot - f_ddot x + f_dot^2 y - mu y / r_c^3,
+  z_ddot = -mu z / r_c^3.
+
+**References**
+
+Alfriend et al., *Spacecraft Formation Flying*, chapter 4;
+Schaub and Junkins, *Analytical Mechanics of Space Systems*, chapter 14.
+Lecture 8, close rendezvous: in the Hill frame of the chief.
+
+### tschauner_hempel_derivatives
+
+`tschauner_hempel_derivatives(f, state_bar, e)`
+
+Tschauner-Hempel equations: relative motion about an elliptic orbit, in the true anomaly.
+
+**Parameters**
+
+- `f` (float)
+  True anomaly of the chief, rad (the independent variable).
+- `state_bar` (ndarray, shape (6,))
+  Scaled coordinates and their derivatives with respect to f:
+  (x_bar, y_bar, z_bar, x_bar', y_bar', z_bar'), with
+  x_bar = (1 + e cos f) x, and so on.
+- `e` (float)
+  Eccentricity of the orbit of the chief (0 <= e < 1).
+
+**Returns**
+
+- `d_state` (ndarray, shape (6,))
+  Derivative with respect to f:
+  x_bar'' = 2 y_bar' + 3 x_bar / (1 + e cos f),
+  y_bar'' = -2 x_bar',
+  z_bar'' = -z_bar.
+
+**References**
+
+Tschauner and Hempel, Astronautica Acta 11, 1965; Alfriend et al.,
+*Spacecraft Formation Flying*, chapter 5. Lecture 8, the Tschauner-Hempel
+equations.
+
+**Notes**
+
+To go back to the physical state: x = x_bar / rho, with rho = 1 + e cos f,
+and x_dot = f_dot (x_bar' rho + x_bar e sin f) / rho^2 (the same for y, z).
+
+### hcw_derivatives
+
+`hcw_derivatives(state_H, n)`
+
+Hill-Clohessy-Wiltshire equations: relative motion about a circular orbit.
+
+**Parameters**
+
+- `state_H` (ndarray, shape (6,))
+  (x, y, z, x_dot, y_dot, z_dot) in the Hill frame of the chief.
+- `n` (float)
+  Mean motion of the chief, rad per unit of time.
+
+**Returns**
+
+- `d_state` (ndarray, shape (6,))
+  x_ddot = 2 n y_dot + 3 n^2 x, y_ddot = -2 n x_dot, z_ddot = -n^2 z.
+
+**References**
+
+Clohessy and Wiltshire, Journal of the Aerospace Sciences 27, 1960;
+Curtis, chapter 7; Vallado, chapter 6. Lecture 8, the
+Hill-Clohessy-Wiltshire equations.
+
+### hcw_propagate
+
+`hcw_propagate(state0_H, n, t)`
+
+Closed-form solution of the Hill-Clohessy-Wiltshire equations.
+
+**Parameters**
+
+- `state0_H` (ndarray, shape (6,))
+  Initial state (x, y, z, x_dot, y_dot, z_dot) in the Hill frame.
+- `n` (float)
+  Mean motion of the chief.
+- `t` (float)
+  Time elapsed.
+
+**Returns**
+
+- `state_H` (ndarray, shape (6,))
+  State at the time t.
+
+**References**
+
+Curtis, chapter 7; Vallado, chapter 6. Lecture 8, the general motion
+in the orbital plane.
+
+**Notes**
+
+The only term that grows with time is in y: -(6 n x0 + 3 y0_dot) t.
+
+### hcw_drift_rate
+
+`hcw_drift_rate(state0_H, n)`
+
+Secular along-track drift rate of a Hill-Clohessy-Wiltshire trajectory.
+
+**Parameters**
+
+- `state0_H` (ndarray, shape (6,))
+  State in the Hill frame.
+- `n` (float)
+  Mean motion of the chief.
+
+**Returns**
+
+- `y_dot_secular` (float)
+  -(6 n x + 3 y_dot) = -(3/2) n x_c, with x_c the mean radial offset. It
+  vanishes for y_dot = -2 n x (equal semimajor axes).
+
+**References**
+
+Lecture 8, what the equations say without solving them. Over one
+revolution the drift is -3 pi x_c: the phasing rule of the same lecture.
+
+### hcw_radial_offset
+
+`hcw_radial_offset(state0_H, n)`
+
+Mean radial offset of a Hill-Clohessy-Wiltshire trajectory: the center of the relative ellipse.
+
+**Parameters**
+
+- `state0_H` (ndarray, shape (6,))
+  State in the Hill frame.
+- `n` (float)
+  Mean motion of the chief.
+
+**Returns**
+
+- `x_c` (float)
+  4 x + 2 y_dot / n: constant along the motion. To first order it is the
+  difference of the semimajor axes of deputy and chief.
+
+**References**
+
+Lecture 8, what the equations say without solving them.
+
+---
+
 ## constants
 
 File `pyastrodyn_edu/constants.py`. Values for the Earth. [Back to the map](#map-of-the-library).
@@ -1998,6 +2603,7 @@ scaled unit system, can be used.
 | `OMEGA_EARTH` | 7.292115e-05 | Rotation rate of the Earth, rad/s. Source: WGS 84. |
 | `SIDEREAL_DAY` | 86164.10064 | Sidereal rotation period of the Earth, s, derived from OMEGA_EARTH. |
 | `G0` | 0.00980665 | Standard acceleration of gravity, km/s^2. Exact by definition (CGPM, 1901). Used only to convert a specific impulse in seconds into an exhaust velocity. |
+| `J2_EARTH` | 0.00108262668 | --- Lecture 8 (preview of Lecture 10) ---------------------------------------- Second zonal harmonic coefficient of the gravity field of the Earth (oblateness), dimensionless. Source: EGM96, to be used with R_EARTH. |
 
 ---
 

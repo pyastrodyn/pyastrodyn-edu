@@ -129,7 +129,7 @@ print(f"the apse line turns by {turn:.3f} deg")
 #
 # For a small impulse the change of the semi-major axis is
 # da = (2 a^2 / mu) v . dv. This is the first row of the map that becomes,
-# in Lecture 9, the Gauss variational equations. The exact change contains
+# in Lecture 10, the Gauss variational equations. The exact change contains
 # also the term |dv|^2.
 
 # %%

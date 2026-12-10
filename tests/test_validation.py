@@ -548,3 +548,230 @@ def test_independent_L7_10():
         assert np.isclose(percent, 100.0 * dv / np.linalg.norm(v_N))
     assert np.isclose(res["raise_dv"], 2.0 * np.linalg.norm(v_N) * np.sin(0.5 * res["equivalent_beta"] * DEG))
     assert res["one_degree_transfer_apoapsis"] < res["one_degree_geostationary"] < res["one_degree_low_orbit"]
+
+
+# --- Lecture 8 ---------------------------------------------------------------
+
+
+def test_independent_L8_1():
+    g, res = solved("L8-1")
+    mu, r, i = g["mu"], g["R"] + g["altitude"], g["i"] * DEG
+    # State at the maneuver point of the old orbit (node at 0).
+    r_N, v_N = ad.coe2rv(r, 0.0, i, 0.0, 0.0, res["u"] * DEG, mu)
+    # The new velocity has the same length and lies in the new plane.
+    h_new_N = ad.angular_momentum(*ad.coe2rv(r, 0.0, i, g["delta_raan"] * DEG, 0.0, 0.0, mu))
+    v_new_N = np.cross(h_new_N, r_N)
+    v_new_N *= np.linalg.norm(v_N) / np.linalg.norm(v_new_N)
+    assert abs(np.dot(h_new_N, r_N)) < 1e-6 * np.linalg.norm(h_new_N) * r      # the point is on both planes
+    assert np.isclose(np.linalg.norm(v_new_N - v_N), res["dv"])
+    a, e, i_new, raan_new, *_ = ad.rv2coe(r_N, v_new_N, mu)
+    assert np.isclose(i_new, i) and np.isclose(raan_new, g["delta_raan"] * DEG) and e < 1e-12
+
+
+def test_independent_L8_2():
+    g, res = solved("L8-2")
+    mu, r1 = g["mu"], g["R"] + g["altitude"]
+    r2 = ad.synchronous_radius(g["sidereal_day"], mu)
+    a_t = 0.5 * (r1 + r2)
+    e_t = (r2 - r1) / (r2 + r1)
+    ve = g["Isp"] * g["g0"]
+    for beta, combined, separate, percent in zip(g["beta_table"], res["table_dv_combined"],
+                                                 res["table_dv_separate"], res["table_propellant_percent"]):
+        # Apoapsis of the transfer orbit, on the line of nodes of an orbit inclined by beta.
+        r_N, v_N = ad.coe2rv(a_t, e_t, beta * DEG, 0.0, np.pi, np.pi, mu)
+        v_final_N = np.array([0.0, np.sqrt(mu / r2), 0.0]) * np.sign(v_N[1])     # equatorial, circular
+        assert np.isclose(np.linalg.norm(v_final_N - v_N), combined)
+        a, e, i, *_ = ad.rv2coe(r_N, v_final_N, mu)
+        assert np.isclose(a, r2) and e < 1e-12 and abs(i) < 1e-12
+        assert separate >= combined - 1e-12
+        assert np.isclose(percent, 100.0 * (1.0 - np.exp(-combined / ve)))
+
+
+def test_independent_L8_3():
+    g, res = solved("L8-3")
+    mu, r1 = g["mu"], g["R"] + g["altitude"]
+    r2 = ad.synchronous_radius(g["sidereal_day"], mu)
+    a_t = 0.5 * (r1 + r2)
+    vc1, vp = np.sqrt(mu / r1), np.sqrt(mu * (2 / r1 - 1 / a_t))
+    va, vc2 = np.sqrt(mu * (2 / r2 - 1 / a_t)), np.sqrt(mu / r2)
+    beta = g["beta"] * DEG
+    beta1 = np.linspace(0.0, beta, 200001)
+    total = (np.sqrt(vc1**2 + vp**2 - 2 * vc1 * vp * np.cos(beta1))
+             + np.sqrt(va**2 + vc2**2 - 2 * va * vc2 * np.cos(beta - beta1)))
+    k = np.argmin(total)
+    assert np.isclose(beta1[k] / DEG, res["beta1_optimal"], atol=1e-3)
+    assert np.isclose(total[k], res["dv_optimal"], rtol=1e-9)
+    assert np.isclose(total[0], res["dv_all_at_apoapsis"]) and np.isclose(total[-1], res["dv_all_at_periapsis"])
+
+
+def test_independent_L8_4():
+    g, res = solved("L8-4")
+    mu, r = g["mu"], g["R"] + g["altitude"]
+    rb = ad.synchronous_radius(g["sidereal_day"], mu)
+    beta = g["beta"] * DEG
+    up = ad.apse_change_dv(r, r, rb, mu)                         # raise the opposite apse to rb
+    v_far = ad.visviva_speed(rb, 0.5 * (r + rb), mu)
+    assert np.isclose(2.0 * up + 2.0 * v_far * np.sin(0.5 * beta), res["dv_three"])
+    assert res["dv_limit"] < res["dv_three"] < res["dv_single"]
+    # Thresholds: slope of the cost at rb = r, and its limit far away.
+    slope = lambda b: (ad.bielliptic_plane_change(1.0 + 1e-6, b) - ad.bielliptic_plane_change(1.0, b)) / 1e-6  # noqa: E731
+    low = res["threshold_low"] * DEG
+    assert slope(low - 0.01) > 0.0 > slope(low + 0.01)
+    high = res["threshold_high"] * DEG
+    limit = 2.0 * (np.sqrt(2.0) - 1.0)
+    # Far away the cost approaches its limit from above only beyond the second threshold.
+    assert ad.bielliptic_plane_change(1e6, high + 0.01) > limit > ad.bielliptic_plane_change(1e6, high - 0.01)
+
+
+def test_independent_L8_5():
+    g, res = solved("L8-5")
+    for latitude, azimuth, inclination in ((g["latitude_1"], res["azimuth_north_1"], g["i_1"]),
+                                           (g["latitude_1"], res["azimuth_south_1"], g["i_1"]),
+                                           (g["latitude_2"], res["azimuth_north_2"], g["i_2"]),
+                                           (g["latitude_2"], res["azimuth_south_2"], g["i_2"])):
+        lat, az = latitude * DEG, azimuth * DEG
+        r_N = 6778.0 * np.array([np.cos(lat), 0.0, np.sin(lat)])
+        north_N = np.array([-np.sin(lat), 0.0, np.cos(lat)])
+        east_N = np.array([0.0, 1.0, 0.0])
+        v_N = 7.7 * (np.cos(az) * north_N + np.sin(az) * east_N)
+        assert np.isclose(ad.rv2coe(r_N, v_N, ad.MU_EARTH)[2], inclination * DEG)
+    # Speed of a point of the surface: omega x r.
+    for latitude, speed in zip(g["latitude_table"], res["table_site_speed"]):
+        lat = latitude * DEG
+        r_N = g["R"] * np.array([np.cos(lat), 0.0, np.sin(lat)])
+        assert np.isclose(np.linalg.norm(np.cross([0.0, 0.0, g["omega"]], r_N)), speed)
+
+
+def test_independent_L8_6():
+    g, res = solved("L8-6")
+    lat, i = g["latitude"] * DEG, g["i"] * DEG
+    raan = 0.7
+    h_N = ad.angular_momentum(*ad.coe2rv(7000.0, 0.0, i, raan, 0.0, 0.0, g["mu"]))
+    for name in ("sidereal_angle_minus_raan_north", "sidereal_angle_minus_raan_south"):
+        theta = raan + res[name] * DEG
+        site_N = np.array([np.cos(lat) * np.cos(theta), np.cos(lat) * np.sin(theta), np.sin(lat)])
+        assert abs(np.dot(site_N, h_N)) < 1e-9 * np.linalg.norm(h_N)
+    assert np.isclose(res["repeat_hours"] * 3600.0 * (g["omega"] - res["node_rate"] * DEG / 86400.0), 2.0 * np.pi)
+
+
+def test_independent_L8_7():
+    g, res = solved("L8-7")
+    mu, r, psi = g["mu"], g["R"] + g["altitude"], g["phase_angle"] * DEG
+    v = np.sqrt(mu / r)
+    for N, dv, hours in zip(g["revolutions_table"], res["table_dv_total"], res["table_time_hours"]):
+        t = hours * 3600.0
+        # Chaser: retrograde impulse of half the total, then Kepler.
+        r_N, v_N = ad.coe2rv(r, 0.0, 0.0, 0.0, 0.0, 0.0, mu)
+        v_N = ad.apply_impulse(r_N, v_N, np.array([0.0, -0.5 * dv, 0.0]))
+        chaser_N, v_end_N = ad.propagate_kepler_rv(r_N, v_N, t, mu)
+        target_N, v_target_N = ad.coe2rv(r, 0.0, 0.0, 0.0, 0.0, psi + np.sqrt(mu / r**3) * t, mu)
+        assert np.allclose(chaser_N, target_N, atol=1e-5)
+        assert np.isclose(np.linalg.norm(v_target_N - v_end_N), 0.5 * dv)       # second impulse
+    assert g["minimum_altitude"] <= res["table_periapsis_altitude"][g["revolutions_table"].index(res["minimum_revolutions"])]
+    assert np.isclose(res["dv_approximate"], v * psi / (3 * np.pi * res["minimum_revolutions"]))
+    # Outer orbit: the chaser falls behind by one turn minus the phase angle.
+    t = res["outer_time_hours"] * 3600.0
+    r_N, v_N = ad.coe2rv(r, 0.0, 0.0, 0.0, 0.0, 0.0, mu)
+    chaser_N, _ = ad.propagate_kepler_rv(r_N, ad.apply_impulse(r_N, v_N, np.array([0.0, 0.5 * res["outer_dv_total"], 0.0])), t, mu)
+    target_N, _ = ad.coe2rv(r, 0.0, 0.0, 0.0, 0.0, psi + np.sqrt(mu / r**3) * t, mu)
+    assert np.allclose(chaser_N, target_N, atol=1e-5)
+
+
+def test_independent_L8_8():
+    g, res = solved("L8-8")
+    mu = g["mu"]
+    a = ad.synchronous_radius(g["sidereal_day"], mu)
+    n = np.sqrt(mu / a**3)
+    r_N, v_N = ad.coe2rv(a, 0.0, 0.0, 0.0, 0.0, 0.0, mu)
+
+    def exact(dv):
+        a_new = ad.rv2coe(r_N, ad.apply_impulse(r_N, v_N, np.array([0.0, dv, 0.0])), mu)[0]
+        return a_new - a, (np.sqrt(mu / a_new**3) - n) / DEG * 86400.0           # km, deg per day
+
+    da, drift = exact(g["dv_test"])
+    assert np.isclose(da, res["a_change_test"], rtol=2e-3)
+    assert np.isclose(drift, res["drift_test_deg_per_day"], rtol=2e-3)
+    da, drift = exact(-res["dv_each"])
+    assert np.isclose(da, res["a_change"], rtol=5e-3)
+    assert np.isclose(drift * g["days"], g["shift"], rtol=5e-3)                   # eastward, as requested
+    assert np.isclose(res["dv_total_fast"], res["dv_total"] * g["days"] / g["days_fast"])
+
+
+def test_independent_L8_9():
+    g, res = solved("L8-9")
+    mu, R = g["mu"], g["R"]
+    r1, r2 = R + g["altitude_chaser"], R + g["altitude_target"]
+    wait = res["waiting_time_hours"] * 3600.0
+    t_h = res["hohmann_time_minutes"] * 60.0
+    dv1, dv2, _ = ad.hohmann(r1, r2, mu)
+    # Chaser: wait on the lower orbit, first impulse, half transfer ellipse.
+    chaser_N, v_N = ad.propagate_kepler_rv(*ad.coe2rv(r1, 0.0, 0.0, 0.0, 0.0, 0.0, mu), wait, mu)
+    chaser_N, v_N = ad.propagate_kepler_rv(chaser_N, ad.apply_impulse(chaser_N, v_N, np.array([0.0, dv1, 0.0])), t_h, mu)
+    target_N, v_target_N = ad.propagate_kepler_rv(
+        *ad.coe2rv(r2, 0.0, 0.0, 0.0, 0.0, g["phase_angle_now"] * DEG, mu), wait + t_h, mu)
+    assert np.allclose(chaser_N, target_N, atol=1e-5)
+    assert np.allclose(ad.apply_impulse(chaser_N, v_N, np.array([0.0, dv2, 0.0])), v_target_N, atol=1e-9)
+    assert np.isclose(1.0 / res["synodic_period_days"], 86400.0 / ad.period(r1, mu) - 86400.0 / ad.period(r2, mu))
+    assert np.isclose(res["gain_per_revolution"] * res["synodic_period_days"] * 86400.0 / ad.period(r1, mu), 360.0)
+
+
+# --- Lecture 8: relative motion and the rendezvous sequence -------------------
+
+def test_independent_L8_10():
+    # The drift from the difference of the periods of the two orbits, and the
+    # closed-form solution against a numerical integration.
+    from scipy.integrate import solve_ivp
+    g, res = validation.get("L8-10").values(), validation.get("L8-10").results()
+    n = np.sqrt(g["mu"] / g["a"] ** 3)
+    assert np.isclose(res["mean_motion"], n)
+    da = g["radial_offset"]                                          # the deputy has a semimajor axis larger by x0
+    dn = -1.5 * n * da / g["a"]
+    assert np.isclose(res["drift_per_revolution"], g["a"] * dn * 2.0 * np.pi / n, rtol=1e-9)
+    assert np.isclose(res["drift_exact"], res["drift_per_revolution"], rtol=1e-3)
+    s0 = [da, 0.0, 0.0, 0.0, -1.5 * n * da, 0.0]
+    num = solve_ivp(lambda t, y: ad.hcw_derivatives(y, n), (0.0, 2.0 * np.pi / n), s0, rtol=1e-11, atol=1e-13).y[:, -1]
+    assert np.isclose(num[1], res["drift_per_revolution"], rtol=1e-8)
+    assert res["closed_orbit_return"] < 1e-9 and abs(res["closed_orbit_exact_drift"]) < 0.01
+    assert res["elliptic_error"] < 100.0
+    assert np.allclose(res["elliptic_position_linear"], res["elliptic_position_exact"], atol=0.05)
+
+
+def test_independent_L8_11():
+    # Fly the whole sequence: both spacecraft propagated, four impulses.
+    g, res = validation.get("L8-11").values(), validation.get("L8-11").results()
+    mu, R = g["mu"], g["R"]
+    r_t, r_1, r_2 = R + g["altitude_target"], R + g["altitude_injection"], R + g["altitude_intermediate"]
+    r_3 = r_t - g["arrival_below"]
+    inc = np.radians(g["i"])
+
+    def hohmann_impulses(ra, rb):
+        a = 0.5 * (ra + rb)
+        va, vb = np.sqrt(mu * (2.0 / ra - 1.0 / a)), np.sqrt(mu * (2.0 / rb - 1.0 / a))
+        return va - np.sqrt(mu / ra), np.sqrt(mu / rb) - vb, np.pi * np.sqrt(a**3 / mu)
+
+    c_r, c_v = ad.coe2rv(r_1, 0.0, inc, 0.3, 0.0, 0.0, mu)
+    t_r, t_v = ad.coe2rv(r_t, 0.0, inc, 0.3, 0.0, np.radians(g["phase_angle_injection"]), mu)
+    total = 0.0
+    legs = [(res["waiting_hours"] * 3600.0, r_1, r_2), (res["hours_intermediate"] * 3600.0, r_2, r_3)]
+    dv_sum = 0.0
+    for wait, ra, rb in legs:
+        da, db, th = hohmann_impulses(ra, rb)
+        c_r, c_v = ad.propagate_kepler_rv(c_r, c_v, wait, mu)
+        c_v = ad.apply_impulse(c_r, c_v, np.array([0.0, da, 0.0]))
+        c_r, c_v = ad.propagate_kepler_rv(c_r, c_v, th, mu)
+        c_v = ad.apply_impulse(c_r, c_v, np.array([0.0, db, 0.0]))
+        total += wait + th
+        dv_sum += da + db
+    t_r, t_v = ad.propagate_kepler_rv(t_r, t_v, total, mu)
+    assert np.isclose(total / 3600.0, res["total_hours"]) and np.isclose(dv_sum, res["dv_total"])
+    r_hat = t_r / np.linalg.norm(t_r)
+    h_hat = np.cross(t_r, t_v) / np.linalg.norm(np.cross(t_r, t_v))
+    theta_hat = np.cross(h_hat, r_hat)
+    rho = c_r - t_r
+    angle_behind = np.arctan2(np.dot(c_r, theta_hat), np.dot(c_r, r_hat))
+    assert np.isclose(np.linalg.norm(c_r) - r_t, -g["arrival_below"], atol=1e-6)
+    assert np.isclose(angle_behind * r_t, -g["arrival_behind"], atol=1e-6)
+    assert abs(np.dot(rho, h_hat)) < 1e-6
+    assert np.isclose(res["closing_per_revolution"], 3.0 * np.pi * g["arrival_below"], rtol=2e-3)   # Hill-Clohessy-Wiltshire
+    assert res["dv_total"] > res["dv_direct"] and res["dv_total"] - res["dv_direct"] < 1e-4
+    assert np.isclose(np.cos(inc), np.cos(np.radians(g["latitude"])) * np.sin(np.radians(res["azimuth"])))

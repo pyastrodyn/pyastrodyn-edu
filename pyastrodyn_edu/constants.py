@@ -25,3 +25,9 @@ SIDEREAL_DAY = 2.0 * math.pi / OMEGA_EARTH
 G0 = 9.80665e-3
 
 __all__ = ["MU_EARTH", "R_EARTH", "OMEGA_EARTH", "SIDEREAL_DAY", "G0"]
+
+# --- Lecture 8 (preview of Lecture 10) ----------------------------------------
+# Second zonal harmonic coefficient of the gravity field of the Earth
+# (oblateness), dimensionless. Source: EGM96, to be used with R_EARTH.
+J2_EARTH = 1.08262668e-3
+__all__ += ["J2_EARTH"]

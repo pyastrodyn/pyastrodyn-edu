@@ -582,3 +582,106 @@ def test_hohmann_plane_change_reduces_to_hohmann():
     c1, c2 = ad.hohmann_plane_change(7000.0, 42164.0, 0.0, 0.0, ad.MU_EARTH)
     assert np.isclose(c1, dv1) and np.isclose(c2, dv2)
     assert np.isclose(ad.bielliptic_plane_change(1.0, 0.7), 2.0 * np.sin(0.35))
+
+
+# --- Lecture 8 -----------------------------------------------------------------
+
+
+def test_launch_azimuth_and_inclination_are_inverse():
+    latitude = np.radians(28.5)
+    north, south = ad.launch_azimuth(np.radians(51.6), latitude)
+    assert np.isclose(ad.launch_inclination(latitude, north), np.radians(51.6))
+    assert np.isclose(ad.launch_inclination(latitude, south), np.radians(51.6))
+    assert np.isnan(ad.launch_azimuth(np.radians(10.0), latitude)[0])   # inclination below the latitude
+    assert np.isclose(ad.launch_inclination(latitude, 0.5 * np.pi), latitude)    # due east
+
+
+def test_phasing_orbit_with_zero_phase_is_the_circle():
+    a, period_ph, r_opposite, dv = ad.phasing_orbit(7000.0, 0.0, 3, ad.MU_EARTH)
+    assert np.isclose(a, 7000.0) and np.isclose(r_opposite, 7000.0) and np.isclose(dv, 0.0)
+    assert np.isclose(ad.synodic_period(2.0, 1.5), 4.0 * np.pi)
+    assert np.isclose(ad.waiting_time(0.1, 0.3, 2.0, 1.5), (0.1 - 0.3) / 0.5 + 4.0 * np.pi)
+
+
+def test_sun_synchronous_node_rate():
+    # A well-known case: about 97.6 degrees at 550 km gives one turn of the node per year, eastward.
+    rate = ad.nodal_regression_rate(ad.R_EARTH + 550.0, 0.0, np.radians(97.59), ad.MU_EARTH, ad.R_EARTH, ad.J2_EARTH)
+    assert np.isclose(np.degrees(rate) * 86400.0, 360.0 / 365.2422, rtol=5e-3)
+
+
+# --- Lecture 8: relative motion ------------------------------------------------
+
+def _chief_and_deputy():
+    mu = ad.MU_EARTH
+    r_c, v_c = ad.coe2rv(8000.0, 0.2, np.radians(40.0), 0.3, 0.5, 0.4, mu)
+    d0 = np.array([0.3, -0.5, 0.2, 1e-4, -2e-4, 1.5e-4])
+    h = np.cross(r_c, v_c)
+    e_x = r_c / np.linalg.norm(r_c)
+    e_z = h / np.linalg.norm(h)
+    C = np.vstack((e_x, np.cross(e_z, e_x), e_z))
+    omega = h / np.linalg.norm(r_c) ** 2
+    r_d = r_c + C.T @ d0[:3]
+    v_d = v_c + C.T @ d0[3:] + np.cross(omega, C.T @ d0[:3])
+    return mu, r_c, v_c, r_d, v_d, d0
+
+
+def test_relative_state_and_gravity_gradient():
+    mu, r_c, v_c, r_d, v_d, d0 = _chief_and_deputy()
+    assert np.allclose(ad.relative_state_hill(r_c, v_c, r_d, v_d), d0, atol=1e-12)
+    rho = r_d - r_c
+    exact = ad.relative_acceleration_exact(rho, r_c, mu)
+    linear = ad.gravity_gradient_acceleration(rho, r_c, mu)
+    assert np.linalg.norm(exact - linear) < 3.0 * (np.linalg.norm(rho) / np.linalg.norm(r_c)) ** 2 * mu / np.linalg.norm(r_c) ** 2
+
+
+def test_linearized_relative_motion_against_two_keplerian_orbits():
+    from scipy.integrate import solve_ivp
+    mu, r_c, v_c, r_d, v_d, d0 = _chief_and_deputy()
+    t_end = 2374.0
+
+    def rhs(t, y):
+        r, v = ad.propagate_kepler_rv(r_c, v_c, t, mu)
+        rr = np.linalg.norm(r)
+        f_dot = np.linalg.norm(np.cross(r, v)) / rr**2
+        return ad.lerm_derivatives(y, rr, f_dot, -2.0 * f_dot * np.dot(r, v) / rr**2, mu)
+    lin = solve_ivp(rhs, (0.0, t_end), d0, rtol=1e-11, atol=1e-13).y[:, -1]
+    r1, v1 = ad.propagate_kepler_rv(r_c, v_c, t_end, mu)
+    r2, v2 = ad.propagate_kepler_rv(r_d, v_d, t_end, mu)
+    exact = ad.relative_state_hill(r1, v1, r2, v2)
+    assert np.linalg.norm(lin[:3] - exact[:3]) < 1e-3 * np.linalg.norm(exact[:3])      # second-order error
+
+
+def test_tschauner_hempel_agrees_with_the_time_domain_equations():
+    from scipy.integrate import solve_ivp
+    mu, r_c, v_c, r_d, v_d, d0 = _chief_and_deputy()
+    a, e, f0 = 8000.0, 0.2, 0.4
+    period = 2.0 * np.pi * np.sqrt(a**3 / mu)
+
+    def rhs(t, y):
+        r, v = ad.propagate_kepler_rv(r_c, v_c, t, mu)
+        rr = np.linalg.norm(r)
+        f_dot = np.linalg.norm(np.cross(r, v)) / rr**2
+        return ad.lerm_derivatives(y, rr, f_dot, -2.0 * f_dot * np.dot(r, v) / rr**2, mu)
+    lin = solve_ivp(rhs, (0.0, period), d0, rtol=1e-11, atol=1e-13).y[:, -1]
+    rho0 = 1.0 + e * np.cos(f0)
+    f_dot0 = np.sqrt(mu * a * (1.0 - e * e)) / np.linalg.norm(r_c) ** 2
+    bar0 = np.concatenate((rho0 * d0[:3], d0[3:] / f_dot0 * rho0 - e * np.sin(f0) * d0[:3]))
+    th = solve_ivp(lambda f, y: ad.tschauner_hempel_derivatives(f, y, e), (f0, f0 + 2.0 * np.pi), bar0,
+                   rtol=1e-11, atol=1e-13).y[:, -1]
+    assert np.allclose(th[:3] / rho0, lin[:3], atol=1e-7)
+
+
+def test_hill_clohessy_wiltshire_solution_and_drift():
+    from scipy.integrate import solve_ivp
+    n = np.sqrt(ad.MU_EARTH / 7000.0**3)
+    s0 = np.array([1.0, -2.0, 0.5, 1e-4, -1.5 * n, 2e-4])
+    num = solve_ivp(lambda t, y: ad.hcw_derivatives(y, n), (0.0, 5000.0), s0, rtol=1e-11, atol=1e-13).y[:, -1]
+    assert np.allclose(num, ad.hcw_propagate(s0, n, 5000.0), atol=1e-9)
+    x_c = ad.hcw_radial_offset(s0, n)
+    assert np.isclose(ad.hcw_drift_rate(s0, n), -1.5 * n * x_c)
+    one_rev = ad.hcw_propagate(s0, n, 2.0 * np.pi / n)
+    assert np.isclose(one_rev[1] - s0[1], -3.0 * np.pi * x_c)                    # the phasing rule
+    assert np.isclose(ad.hcw_radial_offset(one_rev, n), x_c)
+    still = np.array([1.0, 0.0, 0.0, 0.0, -2.0 * n, 0.0])                          # equal semimajor axes
+    assert np.isclose(ad.hcw_drift_rate(still, n), 0.0)
+    assert np.allclose(ad.hcw_propagate(still, n, 2.0 * np.pi / n), still, atol=1e-9)

@@ -165,7 +165,7 @@ print("The spacecraft arrives where orbit 2 says it must.")
 # ## 6. Independent check: numerical propagation, arc by arc
 #
 # The same logic with a numerical integrator, which is the one that still
-# works when other perturbing accelerations are added (Lectures 9 and 10):
+# works when other perturbing accelerations are added (Lectures 10 to 12):
 #
 # 1. integrate the equation of motion and **stop exactly** at the burn time;
 # 2. **add** the impulse to the velocity. The impulse is never given to the

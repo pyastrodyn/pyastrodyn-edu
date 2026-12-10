@@ -34,6 +34,10 @@ from . import maneuvers  # noqa: E402
 # --- Lecture 7: module used by its problems ----------------------------------
 from . import plane_change  # noqa: E402
 
+# --- Lecture 8: modules used by its problems ---------------------------------
+from . import launch, phasing  # noqa: E402
+from .constants import J2_EARTH  # noqa: E402
+
 # --- Definition of a problem -------------------------------------------------
 
 CURTIS = "Curtis, *Orbital Mechanics for Engineering Students*"
@@ -637,12 +641,253 @@ def _solve_two_impulse_transfer(g):
     }
 
 
+# --- Lecture 8 ---------------------------------------------------------------
+
+
+def _solve_node_change(g):
+    mu = g["mu"]
+    r = g["R"] + g["altitude"]
+    v = conics.circular_speed(r, mu)
+    beta, u = plane_change.node_change(g["i"] * DEG, g["delta_raan"] * DEG)
+    return {"beta": beta / DEG, "u": u / DEG, "v_circular": v, "dv": plane_change.plane_change_dv(v, beta)}
+
+
+def _solve_apoapsis_maneuver(g):
+    _, _, _, _, v_apoapsis, v2 = _geo_transfer_speeds(g)
+    beta = np.asarray(g["beta_table"], float) * DEG
+    combined = maneuvers.single_impulse_dv(v_apoapsis, v2, beta)
+    separate = plane_change.plane_change_dv(v_apoapsis, beta) + abs(v2 - v_apoapsis)
+    ve = maneuvers.exhaust_velocity(g["Isp"], g["g0"])
+    return {
+        "v_apoapsis": v_apoapsis,
+        "v_geostationary": v2,
+        "table_dv_combined": combined,
+        "table_dv_separate": separate,
+        "table_propellant_percent": 100.0 * (1.0 - 1.0 / maneuvers.mass_ratio(combined, ve)),
+        "table_saving": separate - combined,
+    }
+
+
+def _solve_plane_split(g):
+    r1, r2, *_ = _geo_transfer_speeds(g)
+    mu, beta = g["mu"], g["beta"] * DEG
+    beta1 = plane_change.optimal_plane_split(r1, r2, beta, mu)
+    total = lambda b1: float(np.sum(plane_change.hohmann_plane_change(r1, r2, b1, beta - b1, mu)))  # noqa: E731
+    return {
+        "dv_all_at_apoapsis": total(0.0),
+        "beta1_optimal": beta1 / DEG,
+        "dv_optimal": total(beta1),
+        "dv_all_at_periapsis": total(beta),
+        "saving": total(0.0) - total(beta1),
+    }
+
+
+def _solve_far_first(g):
+    r1, r2, v1, *_ = _geo_transfer_speeds(g)
+    beta = g["beta"] * DEG
+    return {
+        "dv_single": plane_change.plane_change_dv(v1, beta),
+        "rb_ratio": r2 / r1,
+        "dv_three": v1 * plane_change.bielliptic_plane_change(r2 / r1, beta),
+        "dv_limit": v1 * 2.0 * (np.sqrt(2.0) - 1.0),
+        "threshold_low": 2.0 * np.arcsin(1.0 / 3.0) / DEG,
+        "threshold_high": 2.0 * np.arcsin(1.0 / 2.0) / DEG,
+    }
+
+
+def _solve_launch_azimuth(g):
+    north_1, south_1 = launch.launch_azimuth(g["i_1"] * DEG, g["latitude_1"] * DEG)
+    north_2, south_2 = launch.launch_azimuth(g["i_2"] * DEG, g["latitude_2"] * DEG)
+    latitudes = np.asarray(g["latitude_table"], float) * DEG
+    return {
+        "azimuth_north_1": north_1 / DEG,
+        "azimuth_south_1": south_1 / DEG,
+        "azimuth_north_2": north_2 / DEG,
+        "azimuth_south_2": south_2 / DEG,
+        "equator_speed": launch.site_speed(0.0, g["R"], g["omega"]),
+        "table_site_speed": launch.site_speed(latitudes, g["R"], g["omega"]),
+    }
+
+
+def _solve_launch_window(g):
+    mu, R = g["mu"], g["R"]
+    i = g["i"] * DEG
+    delta_alpha = launch.launch_window_angle(i, g["latitude"] * DEG)
+    node_rate = phasing.nodal_regression_rate(R + g["altitude"], 0.0, i, mu, R, g["J2"])
+    # The site meets the plane again when its sidereal angle has gained one
+    # turn on the (moving) node.
+    repeat = 2.0 * np.pi / (g["omega"] - node_rate)
+    return {
+        "delta_alpha": delta_alpha / DEG,
+        "sidereal_angle_minus_raan_north": delta_alpha / DEG,
+        "sidereal_angle_minus_raan_south": 180.0 - delta_alpha / DEG,
+        "node_rate": node_rate / DEG * 86400.0,
+        "repeat_hours": repeat / 3600.0,
+        "minutes_earlier_each_day": (86400.0 - repeat) / 60.0,
+    }
+
+
+def _solve_phasing(g):
+    mu, R = g["mu"], g["R"]
+    r = R + g["altitude"]
+    psi = g["phase_angle"] * DEG
+    N = np.asarray(g["revolutions_table"], float)
+    a, period_ph, r_opposite, dv = phasing.phasing_orbit(r, psi, N, mu)
+    allowed = r_opposite - R >= g["minimum_altitude"]
+    n_min = int(N[allowed][0])
+    v = conics.circular_speed(r, mu)
+    # Outer phasing orbit: the chaser loses one turn minus the phase angle.
+    _, period_out, r_out, dv_out = phasing.phasing_orbit(r, psi - 2.0 * np.pi, g["revolutions_outer"], mu)
+    return {
+        "period_minutes": conics.period(r, mu) / 60.0,
+        "v_circular": v,
+        "distance_ahead": r * psi,
+        "table_period_minutes": period_ph / 60.0,
+        "table_periapsis_altitude": r_opposite - R,
+        "table_dv_total": dv,
+        "table_time_hours": N * period_ph / 3600.0,
+        "minimum_revolutions": n_min,
+        "dv_approximate": v * psi / (3.0 * np.pi * n_min),
+        "outer_apoapsis_altitude": r_out - R,
+        "outer_dv_total": dv_out,
+        "outer_time_hours": g["revolutions_outer"] * period_out / 3600.0,
+    }
+
+
+def _solve_geo_drift(g):
+    mu = g["mu"]
+    a = conics.synchronous_radius(g["sidereal_day"], mu)
+    v, n = conics.circular_speed(a, mu), conics.mean_motion(a, mu)
+    day = 86400.0
+    rate = g["shift"] * DEG / (g["days"] * day)                   # eastward drift needed, rad/s
+    dv = rate * a / 3.0                                          # magnitude; retrograde to go east
+    rate_fast = g["shift"] * DEG / (g["days_fast"] * day)
+    return {
+        "v_geostationary": v,
+        "mean_motion_deg_per_day": n / DEG * day,
+        "a_change_test": 2.0 * a * g["dv_test"] / v,
+        "drift_test_deg_per_day": phasing.drift_rate(g["dv_test"], a) / DEG * day,
+        "dv_each": dv,
+        "a_change": -2.0 * a * dv / v,
+        "dv_total": 2.0 * dv,
+        "dv_total_fast": 2.0 * rate_fast * a / 3.0,
+    }
+
+
+def _solve_waiting_orbit(g):
+    mu, R = g["mu"], g["R"]
+    r1, r2 = R + g["altitude_chaser"], R + g["altitude_target"]
+    n1, n2 = conics.mean_motion(r1, mu), conics.mean_motion(r2, mu)
+    dv1, dv2, t_hohmann = maneuvers.hohmann(r1, r2, mu)
+    psi_star = phasing.hohmann_phase_angle(r1, r2)
+    wait = phasing.waiting_time(g["phase_angle_now"] * DEG, psi_star, n1, n2)
+    return {
+        "gain_per_revolution": (n1 - n2) * conics.period(r1, mu) / DEG,
+        "synodic_period_days": phasing.synodic_period(n1, n2) / 86400.0,
+        "hohmann_time_minutes": t_hohmann / 60.0,
+        "phase_angle_needed": psi_star / DEG,
+        "distance_ahead": psi_star * r2,
+        "hohmann_dv": dv1 + dv2,
+        "waiting_time_hours": wait / 3600.0,
+        "waiting_revolutions": wait / conics.period(r1, mu),
+    }
+
+
+def _solve_rendezvous_sequence(g):
+    mu, R = g["mu"], g["R"]
+    r_t = R + g["altitude_target"]
+    r_1, r_2 = R + g["altitude_injection"], R + g["altitude_intermediate"]
+    r_3 = r_t - g["arrival_below"]
+    n_t, n_1, n_2, n_3 = (conics.mean_motion(r, mu) for r in (r_t, r_1, r_2, r_3))
+    north, south = launch.launch_azimuth(g["i"] * DEG, g["latitude"] * DEG)
+    dv1, dv2, t_h1 = maneuvers.hohmann(r_1, r_2, mu)
+    dv3, dv4, t_h2 = maneuvers.hohmann(r_2, r_3, mu)
+    dd1, dd2, t_direct = maneuvers.hohmann(r_1, r_3, mu)
+    t_2 = g["revolutions_intermediate"] * conics.period(r_2, mu)
+    behind = g["arrival_behind"] / r_t
+    # Angle of the target minus angle of the chaser, at the end, equal to
+    # the angle "behind". The chaser covers n_1 t_1 + pi + n_2 t_2 + pi.
+    fixed = t_h1 + t_2 + t_h2
+    t_1 = (g["phase_angle_injection"] * DEG - behind + n_t * fixed - 2.0 * np.pi - n_2 * t_2) / (n_1 - n_t)
+    while t_1 < 0.0:
+        t_1 += 2.0 * np.pi / (n_1 - n_t)
+    return {
+        "azimuth": north / DEG,
+        "delta_alpha": launch.launch_window_angle(g["i"] * DEG, g["latitude"] * DEG) / DEG,
+        "gain_per_revolution_injection": (n_1 - n_t) * conics.period(r_1, mu) / DEG,
+        "gain_per_revolution_intermediate": (n_2 - n_t) * conics.period(r_2, mu) / DEG,
+        "waiting_hours": t_1 / 3600.0,
+        "waiting_revolutions": t_1 / conics.period(r_1, mu),
+        "dv_first_transfer": dv1 + dv2,
+        "minutes_first_transfer": t_h1 / 60.0,
+        "hours_intermediate": t_2 / 3600.0,
+        "dv_second_transfer": dv3 + dv4,
+        "minutes_second_transfer": t_h2 / 60.0,
+        "total_hours": (t_1 + fixed) / 3600.0,
+        "dv_total": dv1 + dv2 + dv3 + dv4,
+        "dv_direct": dd1 + dd2,
+        "closing_per_revolution": (n_3 - n_t) * conics.period(r_t, mu) * r_t,
+    }
+
+
 # --- The problems ------------------------------------------------------------
 
 _MU = (MU_EARTH, "km^3/s^2")
 _R = (R_EARTH, "km")
 _ELEMENT_UNITS = {"a": "km", "e": "-", "i": "deg", "raan": "deg", "argp": "deg", "f": "deg"}
 
+# --- Lecture 8: relative motion ----------------------------------------------
+def _solve_relative_motion(g):
+    from scipy.integrate import solve_ivp
+    from . import relative_motion as rm
+    mu, a = g["mu"], g["a"]
+    n = np.sqrt(mu / a**3)
+    period = 2.0 * np.pi / n
+    x0 = g["radial_offset"]
+    hold = np.array([x0, 0.0, 0.0, 0.0, -1.5 * n * x0, 0.0])                   # steady drift at a constant radial offset
+    after = rm.hcw_propagate(hold, n, period)
+    closed = np.array([x0, 0.0, 0.0, 0.0, -2.0 * n * x0, 0.0])                  # equal semimajor axes
+    after_closed = rm.hcw_propagate(closed, n, period)
+    # the same two cases with two exact Keplerian orbits
+    r_c, v_c = elements.coe2rv(a, 0.0, np.radians(g["i"]), 0.0, 0.0, 0.0, mu)
+
+    def exact(state):
+        h = np.cross(r_c, v_c)
+        e_x, e_z = r_c / np.linalg.norm(r_c), h / np.linalg.norm(h)
+        C = np.vstack((e_x, np.cross(e_z, e_x), e_z))
+        omega = h / np.linalg.norm(r_c) ** 2
+        r_d = r_c + C.T @ state[:3]
+        v_d = v_c + C.T @ state[3:] + np.cross(omega, C.T @ state[:3])
+        r1, v1 = kepler.propagate_kepler_rv(r_c, v_c, period, mu)
+        r2, v2 = kepler.propagate_kepler_rv(r_d, v_d, period, mu)
+        return rm.relative_state_hill(r1, v1, r2, v2)
+    exact_hold, exact_closed = exact(hold), exact(closed)
+    # elliptic chief: linearized equations against the two exact orbits
+    e = g["e_elliptic"]
+    rc, vc = elements.coe2rv(a, e, np.radians(g["i"]), 0.0, 0.0, 0.0, mu)
+    d0 = np.array(g["state_elliptic"], float)
+    h = np.cross(rc, vc)
+    e_x, e_z = rc / np.linalg.norm(rc), h / np.linalg.norm(h)
+    C = np.vstack((e_x, np.cross(e_z, e_x), e_z))
+    omega = h / np.linalg.norm(rc) ** 2
+    rd, vd = rc + C.T @ d0[:3], vc + C.T @ d0[3:] + np.cross(omega, C.T @ d0[:3])
+
+    def rhs(t, y):
+        r, v = kepler.propagate_kepler_rv(rc, vc, t, mu)
+        rr = np.linalg.norm(r)
+        f_dot = np.linalg.norm(np.cross(r, v)) / rr**2
+        return rm.lerm_derivatives(y, rr, f_dot, -2.0 * f_dot * np.dot(r, v) / rr**2, mu)
+    lin = solve_ivp(rhs, (0.0, period), d0, rtol=1e-11, atol=1e-13).y[:, -1]
+    r1, v1 = kepler.propagate_kepler_rv(rc, vc, period, mu)
+    r2, v2 = kepler.propagate_kepler_rv(rd, vd, period, mu)
+    ex = rm.relative_state_hill(r1, v1, r2, v2)
+    return {"mean_motion": n, "drift_rate": rm.hcw_drift_rate(hold, n) * 1e3, "drift_per_revolution": after[1],
+            "drift_exact": exact_hold[1], "radial_exact": exact_hold[0], "closed_orbit_return": float(np.linalg.norm(after_closed[:3] - closed[:3])),
+            "closed_orbit_exact_drift": exact_closed[1], "elliptic_position_linear": lin[:3], "elliptic_position_exact": ex[:3],
+            "elliptic_error": float(np.linalg.norm(lin[:3] - ex[:3]) * 1e3)}
+
+
+# --- The list of the problems ----------------------------------------------
 PROBLEMS = (
     Problem(
         "L1-1", 1, "Integrals of motion from one state",
@@ -1128,6 +1373,215 @@ PROBLEMS = (
         CURTIS,
         "The velocity vector is rotated about the radial direction and the "
         "length of the difference of the two vectors is measured.",
+    ),
+    # --- Lecture 8 ---
+    Problem(
+        "L8-1", 8, "Moving the node: where to burn, and the cost",
+        "A satellite is on a circular orbit at 400 km altitude with an "
+        "inclination of 51.6 degrees. The ascending node must move by 10 "
+        "degrees, and the inclination must stay the same. Find the angle "
+        "between the old and the new plane, the argument of latitude of the "
+        "maneuver point, and the velocity change.",
+        {"altitude": (400.0, "km"), "i": (51.6, "deg"), "delta_raan": (10.0, "deg"), "R": _R, "mu": _MU},
+        _solve_node_change,
+        {"beta": "deg", "u": "deg", "v_circular": "km/s", "dv": "km/s"},
+        VALLADO,
+        "The impulse is applied to the state at the maneuver point: the new "
+        "orbit must have the same inclination and the node moved by 10 degrees.",
+    ),
+    Problem(
+        "L8-2", 8, "Apoapsis maneuver to the geostationary orbit, with plane change",
+        "A satellite arrives at the apoapsis of the transfer orbit from 400 km "
+        "altitude to the geostationary radius. It must circularise and rotate "
+        "its plane by 0, 5.2, 28.5 and 51.6 degrees (coplanar case; launch due "
+        "east from Kourou and from Cape Canaveral; launch from Baikonur to its "
+        "usual inclination of 51.6 degrees, larger than its latitude). Find the cost of "
+        "one combined impulse, the cost of two separate impulses, and the "
+        "propellant fraction of the combined impulse for a specific impulse of 320 s.",
+        {"altitude": (400.0, "km"), "beta_table": ([0.0, 5.2, 28.5, 51.6], "deg"), "Isp": (320.0, "s"),
+         "g0": (G0, "km/s^2"), "sidereal_day": (SIDEREAL_DAY, "s"), "R": _R, "mu": _MU},
+        _solve_apoapsis_maneuver,
+        {"v_apoapsis": "km/s", "v_geostationary": "km/s", "table_dv_combined": "km/s",
+         "table_dv_separate": "km/s", "table_propellant_percent": "%", "table_saving": "km/s"},
+        CURTIS,
+        "The combined impulse is built as a vector and applied to the state at "
+        "the apoapsis: the new orbit must be circular, at the geostationary "
+        "radius, in a plane rotated by the given angle.",
+    ),
+    Problem(
+        "L8-3", 8, "Splitting the plane change between the two impulses",
+        "A Hohmann transfer goes from a circular orbit at 400 km altitude and "
+        "28.5 degrees inclination to the geostationary orbit. Find the total "
+        "cost if the whole plane change is done at the apoapsis, if it is "
+        "done at the periapsis, and with the best split between the two "
+        "impulses.",
+        {"altitude": (400.0, "km"), "beta": (28.5, "deg"), "sidereal_day": (SIDEREAL_DAY, "s"),
+         "R": _R, "mu": _MU},
+        _solve_plane_split,
+        {"dv_all_at_apoapsis": "km/s", "beta1_optimal": "deg", "dv_optimal": "km/s",
+         "dv_all_at_periapsis": "km/s", "saving": "km/s"},
+        VALLADO,
+        "The minimum is searched again on a fine grid of the first rotation, "
+        "with the costs computed from the velocity vectors.",
+        digits=6, rtol=1e-6,
+    ),
+    Problem(
+        "L8-4", 8, "A large plane change: go far first",
+        "The plane of a circular orbit at 400 km altitude must rotate by 60 "
+        "degrees. Compare the single impulse with three impulses: raise the "
+        "apoapsis to the geostationary radius, rotate the plane there, come "
+        "back and circularise. Find also the two angles that separate the "
+        "three regimes of this maneuver.",
+        {"altitude": (400.0, "km"), "beta": (60.0, "deg"), "sidereal_day": (SIDEREAL_DAY, "s"),
+         "R": _R, "mu": _MU},
+        _solve_far_first,
+        {"dv_single": "km/s", "rb_ratio": "-", "dv_three": "km/s", "dv_limit": "km/s",
+         "threshold_low": "deg", "threshold_high": "deg"},
+        VALLADO,
+        "The three impulses are computed one by one from the speeds at the "
+        "apses; the thresholds are recovered from the numerical derivative "
+        "of the cost and from its limit.",
+    ),
+    Problem(
+        "L8-5", 8, "Launch azimuth and the rotation of the Earth",
+        "(a) Find the azimuths of the inertial velocity for a launch from "
+        "Cape Canaveral (latitude 28.5 degrees) to an orbit of 51.6 degrees "
+        "inclination, and from Vandenberg (34.7 degrees) to 97.4 degrees. "
+        "(b) Find the eastward speed given by the rotation of the Earth at "
+        "the equator and at Kourou, Cape Canaveral, Vandenberg, Baikonur and "
+        "Andoya (latitudes 5.2, 28.5, 34.7, 45.9 and 69.3 degrees).",
+        {"latitude_1": (28.5, "deg"), "i_1": (51.6, "deg"), "latitude_2": (34.7, "deg"),
+         "i_2": (97.4, "deg"), "latitude_table": ([5.2, 28.5, 34.7, 45.9, 69.3], "deg"),
+         "omega": (OMEGA_EARTH, "rad/s"), "R": _R},
+        _solve_launch_azimuth,
+        {"azimuth_north_1": "deg", "azimuth_south_1": "deg", "azimuth_north_2": "deg",
+         "azimuth_south_2": "deg", "equator_speed": "km/s", "table_site_speed": "km/s"},
+        VALLADO,
+        "A state is built at the launch latitude with a horizontal velocity "
+        "of the computed azimuth, and its inclination is computed from the state.",
+    ),
+    Problem(
+        "L8-6", 8, "The launch window",
+        "A launch from Cape Canaveral (latitude 28.5 degrees) must enter the "
+        "plane of a circular orbit at 400 km altitude and 51.6 degrees "
+        "inclination. Find the angle from the ascending node to the meridian "
+        "of the site at the two launch opportunities. The node moves because "
+        "of the oblateness of the Earth: find its rate, the time after which "
+        "the same opportunity comes back, and how much earlier it comes each day.",
+        {"latitude": (28.5, "deg"), "i": (51.6, "deg"), "altitude": (400.0, "km"),
+         "J2": (J2_EARTH, "-"), "omega": (OMEGA_EARTH, "rad/s"), "R": _R, "mu": _MU},
+        _solve_launch_window,
+        {"delta_alpha": "deg", "sidereal_angle_minus_raan_north": "deg",
+         "sidereal_angle_minus_raan_south": "deg", "node_rate": "deg/day",
+         "repeat_hours": "h", "minutes_earlier_each_day": "min"},
+        VALLADO,
+        "The position vector of the site at the two opportunities must be "
+        "perpendicular to the angular momentum of the orbit.",
+    ),
+    Problem(
+        "L8-7", 8, "Phasing in low Earth orbit",
+        "Chaser and target are on the same circular orbit at 400 km altitude; "
+        "the target is 90 degrees ahead. For phasing orbits of 1, 4, 8, 12, 16 "
+        "and 24 revolutions find the period, the periapsis altitude, the total "
+        "velocity change and the total time. Which is the smallest number of "
+        "revolutions (among these) that keeps the periapsis above 200 km? "
+        "Compare with an outer phasing orbit of 3 revolutions.",
+        {"altitude": (400.0, "km"), "phase_angle": (90.0, "deg"),
+         "revolutions_table": ([1, 4, 8, 12, 16, 24], "-"), "minimum_altitude": (200.0, "km"),
+         "revolutions_outer": (3, "-"), "R": _R, "mu": _MU},
+        _solve_phasing,
+        {"period_minutes": "min", "v_circular": "km/s", "distance_ahead": "km",
+         "table_period_minutes": "min", "table_periapsis_altitude": "km", "table_dv_total": "km/s",
+         "table_time_hours": "h", "minimum_revolutions": "-", "dv_approximate": "km/s",
+         "outer_apoapsis_altitude": "km", "outer_dv_total": "km/s", "outer_time_hours": "h"},
+        CURTIS,
+        "The chaser, after the first impulse, and the target are propagated "
+        "with Kepler's equation for the total time: they must be at the same "
+        "point.",
+    ),
+    Problem(
+        "L8-8", 8, "Repositioning a geostationary satellite",
+        "(a) A geostationary satellite receives a prograde impulse of 1 m/s: "
+        "find the change of the semi-major axis and the drift in longitude. "
+        "(b) The satellite must move by 30 degrees toward the east in 30 "
+        "days: find the two impulses and the change of the orbit. (c) Find "
+        "the total cost if the move must take 10 days.",
+        {"dv_test": (0.001, "km/s"), "shift": (30.0, "deg"), "days": (30.0, "days"),
+         "days_fast": (10.0, "days"), "sidereal_day": (SIDEREAL_DAY, "s"), "mu": _MU},
+        _solve_geo_drift,
+        {"v_geostationary": "km/s", "mean_motion_deg_per_day": "deg/day", "a_change_test": "km",
+         "drift_test_deg_per_day": "deg/day", "dv_each": "km/s", "a_change": "km",
+         "dv_total": "km/s", "dv_total_fast": "km/s"},
+        "Soop, *Handbook of Geostationary Orbits*",
+        "The impulse is applied to the state and the drift is computed from "
+        "the exact period of the new orbit.",
+    ),
+    Problem(
+        "L8-9", 8, "Waiting orbit, synodic period and phase angle",
+        "A chaser is on a circular orbit at 350 km altitude, a target on a "
+        "coplanar circular orbit at 400 km. Find the angle gained by the "
+        "chaser at each revolution, the synodic period, and the phase angle "
+        "needed at the first impulse of a Hohmann transfer that ends in a "
+        "rendezvous. If the target is now 90 degrees ahead, how long must the "
+        "chaser wait?",
+        {"altitude_chaser": (350.0, "km"), "altitude_target": (400.0, "km"),
+         "phase_angle_now": (90.0, "deg"), "R": _R, "mu": _MU},
+        _solve_waiting_orbit,
+        {"gain_per_revolution": "deg", "synodic_period_days": "days", "hohmann_time_minutes": "min",
+         "phase_angle_needed": "deg", "distance_ahead": "km", "hohmann_dv": "km/s",
+         "waiting_time_hours": "h", "waiting_revolutions": "-"},
+        CURTIS,
+        "Chaser and target are propagated: waiting, then the Hohmann "
+        "transfer. At the end the two positions must coincide.",
+    ),
+    Problem(
+        "L8-10", 8, "Relative motion: the Hill-Clohessy-Wiltshire equations against two Keplerian orbits",
+        "A chief moves on a circular orbit. (a) A deputy starts at a radial "
+        "offset, with the along-track velocity that keeps the offset constant: "
+        "find its drift per revolution, with the closed-form solution and with "
+        "two exact Keplerian orbits. (b) Repeat with the velocity that gives "
+        "equal semimajor axes. (c) For a chief on an elliptic orbit, compare "
+        "the linearized equations of relative motion with the two exact orbits "
+        "after one revolution.",
+        {"a": (7000.0, "km"), "i": (51.6, "deg"), "radial_offset": (1.0, "km"), "e_elliptic": (0.2, "-"),
+         "state_elliptic": ([0.3, -0.5, 0.2, 1.0e-4, -2.0e-4, 1.5e-4], "km and km/s"), "mu": _MU},
+        _solve_relative_motion,
+        {"mean_motion": "rad/s", "drift_rate": "m/s", "drift_per_revolution": "km", "drift_exact": "km",
+         "radial_exact": "km", "closed_orbit_return": "km", "closed_orbit_exact_drift": "km",
+         "elliptic_position_linear": "km", "elliptic_position_exact": "km", "elliptic_error": "m"},
+        "Clohessy and Wiltshire (1960); Alfriend et al., *Spacecraft Formation Flying*",
+        "The closed-form solution is compared with a numerical integration of "
+        "the equations, and the drift with the difference of the periods of "
+        "the two orbits.",
+        digits=6, rtol=1e-6,
+    ),
+    Problem(
+        "L8-11", 8, "A rendezvous with a space station, from the launch to the last kilometers",
+        "A space station is on a circular orbit at 400 km altitude and 51.6 "
+        "degrees. A chaser is launched from Cape Canaveral (latitude 28.5 "
+        "degrees) into the orbital plane of the station, and is injected "
+        "into a circular orbit at 200 km, with the station 60 degrees ahead. "
+        "The chaser waits on this orbit, moves with a Hohmann transfer to a "
+        "circular orbit at 350 km, stays there one revolution, and moves "
+        "with a second Hohmann transfer to a circular orbit 5 km below the "
+        "station, where it must arrive 30 km behind the station. Find the "
+        "launch azimuth, the waiting time on the first orbit, the impulses, "
+        "the total time, and the rate at which the chaser then closes on the "
+        "station. Compare the cost with a single Hohmann transfer.",
+        {"altitude_target": (400.0, "km"), "i": (51.6, "deg"), "latitude": (28.5, "deg"),
+         "altitude_injection": (200.0, "km"), "phase_angle_injection": (60.0, "deg"),
+         "altitude_intermediate": (350.0, "km"), "revolutions_intermediate": (1.0, "-"),
+         "arrival_below": (5.0, "km"), "arrival_behind": (30.0, "km"), "R": _R, "mu": _MU},
+        _solve_rendezvous_sequence,
+        {"azimuth": "deg", "delta_alpha": "deg", "gain_per_revolution_injection": "deg",
+         "gain_per_revolution_intermediate": "deg", "waiting_hours": "h", "waiting_revolutions": "-",
+         "dv_first_transfer": "km/s", "minutes_first_transfer": "min", "hours_intermediate": "h",
+         "dv_second_transfer": "km/s", "minutes_second_transfer": "min", "total_hours": "h",
+         "dv_total": "km/s", "dv_direct": "km/s", "closing_per_revolution": "km"},
+        "Fehse, *Automated Rendezvous and Docking of Spacecraft*; " + CURTIS,
+        "Chaser and target are propagated through the whole sequence, with "
+        "the four impulses. At the end the position of the chaser in the "
+        "Hill vector base of the target must be 5 km below and 30 km behind.",
     ),
     # --- end of the problems ---
 )

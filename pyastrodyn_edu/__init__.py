@@ -33,5 +33,11 @@ from .maneuvers import *  # noqa: F401,F403,E402
 from . import plane_change  # noqa: E402
 from .plane_change import *  # noqa: F401,F403,E402
 
+# --- Lecture 8: launch, phasing, equations of relative motion ----------------
+from . import launch, phasing, relative_motion  # noqa: E402
+from .launch import *  # noqa: F401,F403,E402
+from .phasing import *  # noqa: F401,F403,E402
+from .relative_motion import *  # noqa: F401,F403,E402
+
 # --- Version -----------------------------------------------------------------
-__version__ = "0.0.15"
+__version__ = "0.0.16"

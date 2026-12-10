@@ -40,11 +40,13 @@ What this means in practice:
   and in which lecture it is taught. The code is commented step by step, and
   the hardest algorithms also exist in a single-state version meant for a
   first reading (section 6).
-- **Stated models.** This version covers Lectures 1 to 7. Keplerian motion
+- **Stated models.** This version covers Lectures 1 to 8. Keplerian motion
   is that of the ideal two-body problem: no perturbations there (no J2, no
   drag, no third body).
   The maneuvers are impulsive burns in that same ideal problem; one function
   integrates a burn of finite duration.
+  The only exception is the formula of the nodal regression used in Lecture 8,
+  a preview of Lecture 10.
 - **Stated tolerances.** Closed-form functions are accurate to floating-point
   rounding. The iterative and numerical ones (the solver of Kepler's equation
   and the integrators) state their tolerance and their measured accuracy in
@@ -258,6 +260,7 @@ checked, the equivalent in each tool.
 | 5 | Rotation matrices, state and orbital elements, equinoctial elements, Lagrange coefficients | `rotations`, `elements`, `lagrange` |
 | 6 | Rocket equation, impulsive burns, single-impulse maneuvers, components of an impulse | `maneuvers` |
 | 7 | Effect of an impulse on the energy, on the eccentricity vector and on the orbital elements; tangential impulses at the apses, Oberth effect, burn of finite duration, two impulses between two arbitrary orbits, Hohmann and bi-elliptic transfers (functions in `maneuvers`); pure plane change (the module also contains the functions for the change of the node and for the combined maneuvers, used in Lecture 8) | `plane_change` |
+| 8 | Where to burn to change the plane, combined maneuvers (functions in `plane_change`), launch azimuth and launch window, phasing, waiting orbits, nodal regression (formula only); relative motion: exact and linearized equations in the Hill base, Tschauner-Hempel and Hill-Clohessy-Wiltshire equations | `launch`, `phasing`, `relative_motion` |
 
 Also: `constants`, `plotting`, `validation`, and `single_state`.
 

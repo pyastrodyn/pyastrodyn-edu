@@ -33,6 +33,9 @@ MANEUVER_MODULES += [("maneuvers", "Lecture 6")]
 # --- Lecture 7 ---
 MODULES += ["plane_change"]
 MANEUVER_MODULES += [("plane_change", "Lecture 7")]
+# --- Lecture 8 ---
+MODULES += ["launch", "phasing", "relative_motion"]
+MANEUVER_MODULES += [("launch", "Lecture 8"), ("phasing", "Lecture 8"), ("relative_motion", "Lecture 8")]
 # --- Modules not tied to one lecture ---
 MODULES += ["units", "plotting", "single_state"]
 

@@ -250,7 +250,7 @@ validation.compare("L7-7", data, results)
 # 1. Set `focus = 0`. The time of flight and the cost grow: why? Look at
 #    the left figure, and at where the spacecraft goes.
 # 2. Set `a_ratio = 1.0`. The two foci coincide, on the chord. This is the
-#    minimum-energy transfer of the Lambert problem (Lecture 8).
+#    minimum-energy transfer of the Lambert problem (Lecture 9).
 # 3. Keep the two orbits and move the two points: change `f_1_deg` and
 #    `f_2_deg`. Can you find a pair of points that costs less than 4 km/s?
 # 4. Make the two orbits circular and coplanar, with the two points 180

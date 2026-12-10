@@ -1030,3 +1030,382 @@ For a circular orbit at 400 km altitude find the cost of a pure plane change of 
 **Independent check.** The velocity vector is rotated about the radial direction and the length of the difference of the two vectors is measured.
 
 *Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
+
+## Lecture 8
+
+### L8-1. Moving the node: where to burn, and the cost
+
+A satellite is on a circular orbit at 400 km altitude with an inclination of 51.6 degrees. The ascending node must move by 10 degrees, and the inclination must stay the same. Find the angle between the old and the new plane, the argument of latitude of the maneuver point, and the velocity change.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude` | 400 | km |
+| `i` | 51.6 | deg |
+| `delta_raan` | 10 | deg |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `beta` | 7.83309 | deg |
+| `u` | 93.11059 | deg |
+| `v_circular` | 7.668558 | km/s |
+| `dv` | 1.047577 | km/s |
+
+**Worked out in** `examples/lecture08/example_8_1_moving_the_node.ipynb` (notebook) and `examples/lecture08/example_8_1_moving_the_node.py` (script).
+
+**Independent check.** The impulse is applied to the state at the maneuver point: the new orbit must have the same inclination and the node moved by 10 degrees.
+
+*Inspired by the worked examples in Vallado, *Fundamentals of Astrodynamics and Applications*. The statement and the numbers were written for this library.*
+
+### L8-2. Apoapsis maneuver to the geostationary orbit, with plane change
+
+A satellite arrives at the apoapsis of the transfer orbit from 400 km altitude to the geostationary radius. It must circularise and rotate its plane by 0, 5.2, 28.5 and 51.6 degrees (coplanar case; launch due east from Kourou and from Cape Canaveral; launch from Baikonur to its usual inclination of 51.6 degrees, larger than its latitude). Find the cost of one combined impulse, the cost of two separate impulses, and the propellant fraction of the combined impulse for a specific impulse of 320 s.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude` | 400 | km |
+| `beta_table` | [0, 5.2, 28.5, 51.6] | deg |
+| `Isp` | 320 | s |
+| `g0` | 0.00980665 | km/s^2 |
+| `sidereal_day` | 86164.1006372 | s |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `v_apoapsis` | 1.618173 | km/s |
+| `v_geostationary` | 3.07466 | km/s |
+| `table_dv_combined` | [1.456487, 1.470478, 1.824062, 2.427176] | km/s |
+| `table_dv_separate` | [1.456487, 1.603297, 2.253124, 2.865045] | km/s |
+| `table_propellant_percent` | [37.13156, 37.41124, 44.08056, 53.85803] | % |
+| `table_saving` | [6.661338e-16, 0.1328187, 0.4290616, 0.437869] | km/s |
+
+**Worked out in** `examples/lecture08/example_8_2_apoapsis_maneuver_with_plane_change.ipynb` (notebook) and `examples/lecture08/example_8_2_apoapsis_maneuver_with_plane_change.py` (script).
+
+**Independent check.** The combined impulse is built as a vector and applied to the state at the apoapsis: the new orbit must be circular, at the geostationary radius, in a plane rotated by the given angle.
+
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
+
+### L8-3. Splitting the plane change between the two impulses
+
+A Hohmann transfer goes from a circular orbit at 400 km altitude and 28.5 degrees inclination to the geostationary orbit. Find the total cost if the whole plane change is done at the apoapsis, if it is done at the periapsis, and with the best split between the two impulses.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude` | 400 | km |
+| `beta` | 28.5 | deg |
+| `sidereal_day` | 86164.1006372 | s |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `dv_all_at_apoapsis` | 4.22154 | km/s |
+| `beta1_optimal` | 2.23112 | deg |
+| `dv_optimal` | 4.1963 | km/s |
+| `dv_all_at_periapsis` | 6.40184 | km/s |
+| `saving` | 0.0252382 | km/s |
+
+**Worked out in** `examples/lecture08/example_8_3_splitting_the_plane_change.ipynb` (notebook) and `examples/lecture08/example_8_3_splitting_the_plane_change.py` (script).
+
+**Independent check.** The minimum is searched again on a fine grid of the first rotation, with the costs computed from the velocity vectors.
+
+*Inspired by the worked examples in Vallado, *Fundamentals of Astrodynamics and Applications*. The statement and the numbers were written for this library.*
+
+### L8-4. A large plane change: go far first
+
+The plane of a circular orbit at 400 km altitude must rotate by 60 degrees. Compare the single impulse with three impulses: raise the apoapsis to the geostationary radius, rotate the plane there, come back and circularise. Find also the two angles that separate the three regimes of this maneuver.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude` | 400 | km |
+| `beta` | 60 | deg |
+| `sidereal_day` | 86164.1006372 | s |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `dv_single` | 7.668558 | km/s |
+| `rb_ratio` | 6.220614 | - |
+| `dv_three` | 6.41312 | km/s |
+| `dv_limit` | 6.352842 | km/s |
+| `threshold_low` | 38.94244 | deg |
+| `threshold_high` | 60 | deg |
+
+**Worked out in** `examples/lecture08/example_8_4_large_plane_change.ipynb` (notebook) and `examples/lecture08/example_8_4_large_plane_change.py` (script).
+
+**Independent check.** The three impulses are computed one by one from the speeds at the apses; the thresholds are recovered from the numerical derivative of the cost and from its limit.
+
+*Inspired by the worked examples in Vallado, *Fundamentals of Astrodynamics and Applications*. The statement and the numbers were written for this library.*
+
+### L8-5. Launch azimuth and the rotation of the Earth
+
+(a) Find the azimuths of the inertial velocity for a launch from Cape Canaveral (latitude 28.5 degrees) to an orbit of 51.6 degrees inclination, and from Vandenberg (34.7 degrees) to 97.4 degrees. (b) Find the eastward speed given by the rotation of the Earth at the equator and at Kourou, Cape Canaveral, Vandenberg, Baikonur and Andoya (latitudes 5.2, 28.5, 34.7, 45.9 and 69.3 degrees).
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `latitude_1` | 28.5 | deg |
+| `i_1` | 51.6 | deg |
+| `latitude_2` | 34.7 | deg |
+| `i_2` | 97.4 | deg |
+| `latitude_table` | [5.2, 28.5, 34.7, 45.9, 69.3] | deg |
+| `omega` | 7.292115e-05 | rad/s |
+| `R` | 6378.137 | km |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `azimuth_north_1` | 44.97513 | deg |
+| `azimuth_south_1` | 135.0249 | deg |
+| `azimuth_north_2` | -9.012978 | deg |
+| `azimuth_south_2` | 189.013 | deg |
+| `equator_speed` | 0.4651011 | km/s |
+| `table_site_speed` | [0.4631869, 0.4087388, 0.3823801, 0.3236698, 0.1644015] | km/s |
+
+**Worked out in** `examples/lecture08/example_8_5_launch_azimuth.ipynb` (notebook) and `examples/lecture08/example_8_5_launch_azimuth.py` (script).
+
+**Independent check.** A state is built at the launch latitude with a horizontal velocity of the computed azimuth, and its inclination is computed from the state.
+
+*Inspired by the worked examples in Vallado, *Fundamentals of Astrodynamics and Applications*. The statement and the numbers were written for this library.*
+
+### L8-6. The launch window
+
+A launch from Cape Canaveral (latitude 28.5 degrees) must enter the plane of a circular orbit at 400 km altitude and 51.6 degrees inclination. Find the angle from the ascending node to the meridian of the site at the two launch opportunities. The node moves because of the oblateness of the Earth: find its rate, the time after which the same opportunity comes back, and how much earlier it comes each day.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `latitude` | 28.5 | deg |
+| `i` | 51.6 | deg |
+| `altitude` | 400 | km |
+| `J2` | 0.00108262668 | - |
+| `omega` | 7.292115e-05 | rad/s |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `delta_alpha` | 25.48923 | deg |
+| `sidereal_angle_minus_raan_north` | 25.48923 | deg |
+| `sidereal_angle_minus_raan_south` | 154.5108 | deg |
+| `node_rate` | -5.002322 | deg/day |
+| `repeat_hours` | 23.60734 | h |
+| `minutes_earlier_each_day` | 23.55984 | min |
+
+**Worked out in** `examples/lecture08/example_8_6_launch_window.ipynb` (notebook) and `examples/lecture08/example_8_6_launch_window.py` (script).
+
+**Independent check.** The position vector of the site at the two opportunities must be perpendicular to the angular momentum of the orbit.
+
+*Inspired by the worked examples in Vallado, *Fundamentals of Astrodynamics and Applications*. The statement and the numbers were written for this library.*
+
+### L8-7. Phasing in low Earth orbit
+
+Chaser and target are on the same circular orbit at 400 km altitude; the target is 90 degrees ahead. For phasing orbits of 1, 4, 8, 12, 16 and 24 revolutions find the period, the periapsis altitude, the total velocity change and the total time. Which is the smallest number of revolutions (among these) that keeps the periapsis above 200 km? Compare with an outer phasing orbit of 3 revolutions.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude` | 400 | km |
+| `phase_angle` | 90 | deg |
+| `revolutions_table` | [1, 4, 8, 12, 16, 24] | - |
+| `minimum_altitude` | 200 | km |
+| `revolutions_outer` | 3 | - |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `period_minutes` | 92.5604 | min |
+| `v_circular` | 7.668558 | km/s |
+| `distance_ahead` | 10647.07 | km |
+| `table_period_minutes` | [69.4203, 86.77538, 89.66789, 90.63206, 91.11415, 91.59623] | min |
+| `table_periapsis_altitude` | [-1965.816, -170.8982, 116.0859, 211.0585, 258.4185, 305.695] | km |
+| `table_dv_total` | [1.717392, 0.3409353, 0.1649278, 0.1087775, 0.08115027, 0.05381488] | km/s |
+| `table_time_hours` | [1.157005, 5.785025, 11.95572, 18.12641, 24.29711, 36.63849] | h |
+| `minimum_revolutions` | 12 | - |
+| `dv_approximate` | 0.1065078 | km/s |
+| `outer_apoapsis_altitude` | 2574.389 | km |
+| `outer_dv_total` | 1.025697 | km/s |
+| `outer_time_hours` | 5.785025 | h |
+
+**Worked out in** `examples/lecture08/example_8_7_phasing.ipynb` (notebook) and `examples/lecture08/example_8_7_phasing.py` (script).
+
+**Independent check.** The chaser, after the first impulse, and the target are propagated with Kepler's equation for the total time: they must be at the same point.
+
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
+
+### L8-8. Repositioning a geostationary satellite
+
+(a) A geostationary satellite receives a prograde impulse of 1 m/s: find the change of the semi-major axis and the drift in longitude. (b) The satellite must move by 30 degrees toward the east in 30 days: find the two impulses and the change of the orbit. (c) Find the total cost if the move must take 10 days.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `dv_test` | 0.001 | km/s |
+| `shift` | 30 | deg |
+| `days` | 30 | days |
+| `days_fast` | 10 | days |
+| `sidereal_day` | 86164.1006372 | s |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `v_geostationary` | 3.07466 | km/s |
+| `mean_motion_deg_per_day` | 360.9856 | deg/day |
+| `a_change_test` | 27.42689 | km |
+| `drift_test_deg_per_day` | -0.35222 | deg/day |
+| `dv_each` | 0.002839134 | km/s |
+| `a_change` | -77.86861 | km |
+| `dv_total` | 0.005678269 | km/s |
+| `dv_total_fast` | 0.01703481 | km/s |
+
+**Worked out in** `examples/lecture08/example_8_8_geostationary_repositioning.ipynb` (notebook) and `examples/lecture08/example_8_8_geostationary_repositioning.py` (script).
+
+**Independent check.** The impulse is applied to the state and the drift is computed from the exact period of the new orbit.
+
+*Inspired by the worked examples in Soop, *Handbook of Geostationary Orbits*. The statement and the numbers were written for this library.*
+
+### L8-9. Waiting orbit, synodic period and phase angle
+
+A chaser is on a circular orbit at 350 km altitude, a target on a coplanar circular orbit at 400 km. Find the angle gained by the chaser at each revolution, the synodic period, and the phase angle needed at the first impulse of a Hohmann transfer that ends in a rendezvous. If the target is now 90 degrees ahead, how long must the chaser wait?
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude_chaser` | 350 | km |
+| `altitude_target` | 400 | km |
+| `phase_angle_now` | 90 | deg |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `gain_per_revolution` | 3.97604 | deg |
+| `synodic_period_days` | 5.755608 | days |
+| `hohmann_time_minutes` | 46.02439 | min |
+| `phase_angle_needed` | 0.99493 | deg |
+| `distance_ahead` | 117.701 | km |
+| `hohmann_dv` | 0.02844152 | km/s |
+| `waiting_time_hours` | 34.15189 | h |
+| `waiting_revolutions` | 22.38535 | - |
+
+**Worked out in** `examples/lecture08/example_8_9_waiting_orbit.ipynb` (notebook) and `examples/lecture08/example_8_9_waiting_orbit.py` (script).
+
+**Independent check.** Chaser and target are propagated: waiting, then the Hohmann transfer. At the end the two positions must coincide.
+
+*Inspired by the worked examples in Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
+
+### L8-10. Relative motion: the Hill-Clohessy-Wiltshire equations against two Keplerian orbits
+
+A chief moves on a circular orbit. (a) A deputy starts at a radial offset, with the along-track velocity that keeps the offset constant: find its drift per revolution, with the closed-form solution and with two exact Keplerian orbits. (b) Repeat with the velocity that gives equal semimajor axes. (c) For a chief on an elliptic orbit, compare the linearized equations of relative motion with the two exact orbits after one revolution.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `a` | 7000 | km |
+| `i` | 51.6 | deg |
+| `radial_offset` | 1 | km |
+| `e_elliptic` | 0.2 | - |
+| `state_elliptic` | [0.3, -0.5, 0.2, 0.0001, -0.0002, 0.00015] | km and km/s |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `mean_motion` | 0.00107801 | rad/s |
+| `drift_rate` | -1.61701 | m/s |
+| `drift_per_revolution` | -9.42478 | km |
+| `drift_exact` | -9.42343 | km |
+| `radial_exact` | 0.993658 | km |
+| `closed_orbit_return` | 0 | km |
+| `closed_orbit_exact_drift` | 0.00134582 | km |
+| `elliptic_position_linear` | [0.3, -19.0617, 0.2] | km |
+| `elliptic_position_exact` | [0.272489, -19.0693, 0.199698] | km |
+| `elliptic_error` | 28.5478 | m |
+
+**Worked out in** `examples/lecture08/example_8_10_relative_motion.ipynb` (notebook) and `examples/lecture08/example_8_10_relative_motion.py` (script).
+
+**Independent check.** The closed-form solution is compared with a numerical integration of the equations, and the drift with the difference of the periods of the two orbits.
+
+*Inspired by the worked examples in Clohessy and Wiltshire (1960); Alfriend et al., *Spacecraft Formation Flying*. The statement and the numbers were written for this library.*
+
+### L8-11. A rendezvous with a space station, from the launch to the last kilometers
+
+A space station is on a circular orbit at 400 km altitude and 51.6 degrees. A chaser is launched from Cape Canaveral (latitude 28.5 degrees) into the orbital plane of the station, and is injected into a circular orbit at 200 km, with the station 60 degrees ahead. The chaser waits on this orbit, moves with a Hohmann transfer to a circular orbit at 350 km, stays there one revolution, and moves with a second Hohmann transfer to a circular orbit 5 km below the station, where it must arrive 30 km behind the station. Find the launch azimuth, the waiting time on the first orbit, the impulses, the total time, and the rate at which the chaser then closes on the station. Compare the cost with a single Hohmann transfer.
+
+**Given**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `altitude_target` | 400 | km |
+| `i` | 51.6 | deg |
+| `latitude` | 28.5 | deg |
+| `altitude_injection` | 200 | km |
+| `phase_angle_injection` | 60 | deg |
+| `altitude_intermediate` | 350 | km |
+| `revolutions_intermediate` | 1 | - |
+| `arrival_below` | 5 | km |
+| `arrival_behind` | 30 | km |
+| `R` | 6378.137 | km |
+| `mu` | 398600.4418 | km^3/s^2 |
+
+**Results**
+
+| Quantity | Value | Unit |
+|---|---|---|
+| `azimuth` | 44.97513 | deg |
+| `delta_alpha` | 25.48923 | deg |
+| `gain_per_revolution_injection` | 15.81546 | deg |
+| `gain_per_revolution_intermediate` | 3.97604 | deg |
+| `waiting_hours` | 4.636718 | h |
+| `waiting_revolutions` | 3.143748 | - |
+| `dv_first_transfer` | 0.08725918 | km/s |
+| `minutes_first_transfer` | 45.0059 | min |
+| `hours_intermediate` | 1.525635 | h |
+| `dv_second_transfer` | 0.02561156 | km/s |
+| `minutes_second_transfer` | 45.99884 | min |
+| `total_hours` | 7.679098 | h |
+| `dv_total` | 0.1128707 | km/s |
+| `dv_direct` | 0.1128676 | km/s |
+| `closing_per_revolution` | 47.16738 | km |
+
+**Worked out in** `examples/lecture08/example_8_11_rendezvous_with_a_space_station.ipynb` (notebook) and `examples/lecture08/example_8_11_rendezvous_with_a_space_station.py` (script).
+
+**Independent check.** Chaser and target are propagated through the whole sequence, with the four impulses. At the end the position of the chaser in the Hill vector base of the target must be 5 km below and 30 km behind.
+
+*Inspired by the worked examples in Fehse, *Automated Rendezvous and Docking of Spacecraft*; Curtis, *Orbital Mechanics for Engineering Students*. The statement and the numbers were written for this library.*
